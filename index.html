@@ -3,371 +3,389 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Risk Calculator — Futures Position Sizing & ILS Converter</title>
+  <title>Futures Risk Calculator — TPT Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
-            appBg: '#121212',
-            panelBg: '#1b1b1b',
-            cardInner: '#141414',
-            borderSubtle: '#262626',
-            borderHover: '#383838',
-            accentOrange: '#ea580c',
-            accentOrangeHover: '#f97316',
-            accentAmber: '#d97706',
+            bgBase: '#121212',
+            bgCard: '#1b1b1b',
+            bgInput: '#262626',
+            bgHover: '#2e2e2e',
+            borderSubtle: '#2c2c2c',
+            accentOrange: '#d96b43',
+            accentAmber: '#e08b49',
+            accentGreen: '#22c55e',
+            accentRed: '#ef4444',
           }
         }
       }
-    };
+    }
   </script>
   <style>
     body {
       background-color: #121212;
-      color: #f3f4f6;
-      font-family: 'Inter', system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      font-variant-numeric: tabular-nums;
+      color: #e5e5e5;
+      font-family: 'Inter', sans-serif;
     }
-
-    /* Hide number input spin buttons for clean numeric inputs */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
-    input[type="number"] {
+    input[type=number] {
       -moz-appearance: textfield;
-    }
-
-    /* Smooth transitions for bars and cards */
-    .bar-fill {
-      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-    }
-    .target-marker {
-      transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #121212;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #2b2b2b;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3d3d3d;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-[#ea580c]/30 selection:text-white">
+<body class="min-h-screen antialiased selection:bg-[#d96b43]/30 selection:text-white">
 
-  <!-- Top Navigation / Status Header -->
-  <header class="border-b border-[#262626] bg-[#161616] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-[#ea580c]/15 border border-[#ea580c]/40 flex items-center justify-center text-[#f97316]">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <rect x="4" y="2" width="16" height="20" rx="2"></rect>
-          <line x1="8" y1="6" x2="16" y2="6"></line>
-          <line x1="8" y1="10" x2="10" y2="10"></line>
-          <line x1="12" y1="10" x2="14" y2="10"></line>
-          <line x1="16" y1="10" x2="16" y2="10"></line>
-          <line x1="8" y1="14" x2="10" y2="14"></line>
-          <line x1="12" y1="14" x2="14" y2="14"></line>
-          <line x1="8" y1="18" x2="10" y2="18"></line>
-          <line x1="12" y1="18" x2="16" y2="18"></line>
-        </svg>
+  <!-- Top Utility Header -->
+  <header class="border-b border-[#262626] bg-[#161616] px-6 py-3">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-8 w-8 items-center justify-center rounded-md bg-[#262626] border border-[#333] text-[#d96b43]">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 text-xs text-neutral-400">
+            <span>Workspace</span>
+            <span>/</span>
+            <span class="text-neutral-200">Risk calculator</span>
+          </div>
+          <h1 class="text-base font-semibold tracking-tight text-white">Futures Risk Calculator</h1>
+        </div>
       </div>
-      <div>
-        <div class="text-[11px] font-medium text-zinc-400 leading-none">Risk tools</div>
-        <div class="text-sm font-semibold text-zinc-100 leading-tight mt-0.5">Risk Calculator</div>
-      </div>
-    </div>
 
-    <div class="flex items-center gap-2.5">
-      <button id="saveDefaultRiskBtn" title="Save current risk amount as your default" class="text-xs text-zinc-400 hover:text-zinc-200 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-[#2a2a2a] hover:bg-[#1f1f1f] transition">
-        Save default risk
-      </button>
-      <button id="resetDefaultsBtn" title="Reset inputs to saved default values" class="text-xs text-zinc-400 hover:text-zinc-200 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-[#2a2a2a] hover:bg-[#1f1f1f] transition">
-        Reset defaults
-      </button>
-      <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#121212] border border-[#262626] text-xs font-medium text-zinc-300">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>CME Micros Ready</span>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="toggleTptBtn" class="flex items-center gap-2 rounded-md border border-[#d96b43]/40 bg-[#d96b43]/10 px-3 py-1.5 text-xs font-medium text-[#e08b49] transition hover:bg-[#d96b43]/20">
+          <span class="h-2 w-2 rounded-full bg-[#22c55e]"></span>
+          <span id="headerTptSummary">TPT $50K · $2,000 Buffer</span>
+        </button>
+
+        <button id="saveDefaultRiskBtn" class="rounded-md border border-[#333] bg-[#222] px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-[#2c2c2c] hover:text-white">
+          Save default risk ($<span id="savedRiskLabel">100</span>)
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Workspace Container -->
-  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
 
-    <!-- Page Title & Breadcrumb -->
-    <div>
-      <div class="text-xs text-zinc-500 font-medium mb-1">Workspace / Risk calculator</div>
-      <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-white">Risk Calculator</h1>
-      <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Exact position size · shekel conversion · current prices</p>
-    </div>
-
-    <!-- Top Grid: Main Calculator (Left 2 cols) + Shekel Converter (Right 1 col) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-
-      <!-- Left Combined Card: Position Size + Contracts Breakdown -->
-      <section class="lg:col-span-8 bg-panelBg border border-borderSubtle rounded-xl p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 shadow-xl shadow-black/25">
-
-        <!-- Column 1: Position Size Inputs (5 cols on md+) -->
-        <div class="md:col-span-5 flex flex-col justify-between space-y-5 md:border-r md:border-borderSubtle md:pr-6">
-          <div class="space-y-4">
-            <h2 class="text-base font-semibold text-white">Position size</h2>
-
-            <!-- Instrument Selector -->
-            <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-zinc-400">Instrument</label>
-              <div class="relative">
-                <button id="instrumentDropdownBtn" type="button" aria-haspopup="listbox" aria-expanded="false"
-                  class="w-full text-left bg-cardInner border border-borderSubtle hover:border-borderHover focus:border-[#ea580c] focus:outline-none rounded-lg px-3.5 py-2.5 transition flex items-center justify-between">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span id="selectedSymbol" class="font-bold text-sm text-white tracking-wide">MNQ1!</span>
-                      <span id="selectedPointBadge" class="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#ea580c]/15 text-[#fb923c] border border-[#ea580c]/30">$2/pt</span>
-                    </div>
-                    <div id="selectedFullName" class="text-xs text-zinc-400 mt-0.5">Micro E-Mini Nasdaq-100</div>
-                  </div>
-                  <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
-                  </svg>
-                </button>
-
-                <!-- Custom Dropdown List -->
-                <div id="instrumentDropdownMenu" role="listbox"
-                  class="hidden absolute z-30 left-0 right-0 mt-1.5 bg-[#1e1e1e] border border-[#323232] rounded-lg shadow-2xl overflow-hidden divide-y divide-[#262626]">
-                  <!-- Populated via JS -->
-                </div>
-              </div>
-            </div>
-
-            <!-- How much to risk? -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label for="riskAmountInput" class="block text-xs font-medium text-zinc-400">How much to risk?</label>
-                <span id="defaultRiskBadge" class="text-[11px] text-zinc-500 font-mono">Default: $100</span>
-              </div>
-              <div class="relative flex items-center">
-                <span class="absolute left-3.5 text-zinc-400 font-mono text-sm select-none">$</span>
-                <input id="riskAmountInput" type="number" min="1" step="any" value="100"
-                  class="w-full bg-cardInner border border-borderSubtle focus:border-[#ea580c] focus:outline-none rounded-lg pl-8 pr-3 py-2.5 text-sm font-mono font-semibold text-white transition" />
-              </div>
-
-              <!-- Quick Risk Presets -->
-              <div class="grid grid-cols-4 gap-2 pt-0.5">
-                <button type="button" data-risk="50" class="risk-preset-btn py-1.5 rounded-lg text-xs font-mono font-medium border border-borderSubtle bg-cardInner text-zinc-300 hover:border-borderHover transition">$50</button>
-                <button type="button" data-risk="100" class="risk-preset-btn py-1.5 rounded-lg text-xs font-mono font-medium border border-[#ea580c] bg-[#ea580c]/15 text-[#fb923c] transition">$100</button>
-                <button type="button" data-risk="200" class="risk-preset-btn py-1.5 rounded-lg text-xs font-mono font-medium border border-borderSubtle bg-cardInner text-zinc-300 hover:border-borderHover transition">$200</button>
-                <button type="button" data-risk="500" class="risk-preset-btn py-1.5 rounded-lg text-xs font-mono font-medium border border-borderSubtle bg-cardInner text-zinc-300 hover:border-borderHover transition">$500</button>
-              </div>
-            </div>
-
-            <!-- Stop Loss (Points / Ticks) -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label id="stopLossLabel" for="stopLossInput" class="text-xs font-medium text-zinc-400">Stop loss (points)</label>
-                <div class="inline-flex rounded-lg bg-cardInner p-0.5 border border-borderSubtle">
-                  <button type="button" id="modePointsBtn" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#2a2a2a] text-white shadow-sm transition">points</button>
-                  <button type="button" id="modeTicksBtn" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-zinc-200 transition">ticks</button>
-                </div>
-              </div>
-
-              <input id="stopLossInput" type="number" min="0.01" step="any" value="20"
-                class="w-full bg-cardInner border border-borderSubtle focus:border-[#ea580c] focus:outline-none rounded-lg px-3.5 py-2.5 text-sm font-mono font-semibold text-white transition" />
-
-              <div class="flex items-center justify-between text-xs text-zinc-400 pt-0.5">
-                <span id="unitValueReadout">Point value: <strong class="text-zinc-200 font-mono">$2</strong> · Tick: <strong class="text-zinc-300 font-mono">$0.50</strong></span>
-                <span id="equivalentUnitReadout" class="font-mono text-zinc-500">= 80 ticks</span>
-              </div>
-            </div>
+    <!-- Take Profit Trader Account & Drawdown Sync Panel -->
+    <section id="tptPanel" class="rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#262626] pb-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d96b43]/15 text-[#d96b43] font-mono text-xs font-bold">
+            TPT
           </div>
-        </div>
-
-        <!-- Column 2: Contracts & Risk Breakdown (7 cols on md+) -->
-        <div class="md:col-span-7 flex flex-col justify-between space-y-5">
-          <!-- Top Contracts Hero -->
-          <div class="space-y-4">
-            <div>
-              <div class="text-xs font-medium text-zinc-400 mb-1">Contracts</div>
-              <div class="flex items-baseline gap-2.5">
-                <span id="exactContractsMuted" class="font-mono text-base sm:text-lg text-zinc-500 font-medium">2.5</span>
-                <span id="recommendedContractsBig" class="font-mono text-4xl sm:text-5xl font-bold text-white tracking-tight leading-none">2</span>
-              </div>
-              <div id="contractsSubtitle" class="text-xs text-zinc-400 mt-1.5">MNQ1! contracts</div>
-            </div>
-
-            <!-- Actual Risk Progress Bar -->
-            <div class="space-y-1.5 pt-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-zinc-400">Actual risk</span>
-                <div>
-                  <span id="actualRiskText" class="font-mono font-semibold text-white">$80.00</span>
-                  <span id="requestedRiskText" class="text-zinc-400"> of $100 requested</span>
-                </div>
-              </div>
-              <div class="w-full h-2 bg-cardInner rounded-full overflow-hidden border border-borderSubtle/60">
-                <div id="actualRiskBar" class="h-full bg-[#ea580c] rounded-full bar-fill" style="width: 80%;"></div>
-              </div>
-              <div id="zeroContractsWarning" class="hidden text-[11px] text-amber-400/90 pt-0.5">
-                1 contract risk exceeds your max risk budget. Reduce stop loss or increase risk budget.
-              </div>
-            </div>
-
-            <!-- Risk by Number of Contracts Breakdown -->
-            <div class="space-y-2.5 pt-2">
-              <div class="text-xs text-zinc-400">Risk by number of contracts · the line is the amount you chose</div>
-              <div id="contractTiersContainer" class="space-y-2.5">
-                <!-- Rows 1..4 (or scaled) dynamically rendered here -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Formula Box -->
-          <div class="bg-cardInner border border-borderSubtle rounded-lg px-4 py-2.5 flex items-center justify-between gap-2">
-            <span id="formulaReadout" class="font-mono text-xs sm:text-[13px] text-zinc-300">$100 / (20 × $2) = 2.50</span>
-            <button id="copyFormulaBtn" type="button" title="Copy calculation" class="text-zinc-500 hover:text-zinc-300 transition p-1 rounded">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right Card: Convert to Shekels (4 cols) -->
-      <section class="lg:col-span-4 bg-panelBg border border-borderSubtle rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-5 shadow-xl shadow-black/25">
-        <div class="space-y-4">
-          <!-- Header with Live / Editable Rate Pill -->
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-semibold text-white">Convert to shekels</h2>
-
-            <div class="flex items-center gap-1 bg-cardInner border border-borderSubtle rounded-full px-2.5 py-1" title="Click rate to edit manually or click refresh icon">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span class="text-xs font-mono text-emerald-400 font-semibold">₪</span>
-              <input id="exchangeRateInput" type="number" step="0.01" min="0.1" value="3.25" aria-label="USD to ILS exchange rate"
-                class="w-12 bg-transparent text-xs font-mono font-semibold text-zinc-100 focus:outline-none text-right" />
-              <button id="refreshRateBtn" type="button" title="Fetch live USD/ILS rate" class="text-zinc-400 hover:text-white transition ml-1">
-                <svg id="refreshRateIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Amount in Dollars Input -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label for="usdConvertInput" class="text-xs font-medium text-zinc-400">Amount in dollars</label>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="syncActualRiskBtn" class="text-[11px] text-[#fb923c] hover:underline font-medium">Use actual risk</button>
-                <span class="text-zinc-600 text-[10px]">•</span>
-                <button type="button" id="syncMaxRiskBtn" class="text-[11px] text-zinc-400 hover:text-zinc-200 hover:underline font-medium">Max risk</button>
-              </div>
-            </div>
-            <div class="relative flex items-center">
-              <span class="absolute left-3.5 text-zinc-400 font-mono text-sm select-none">$</span>
-              <input id="usdConvertInput" type="number" min="0" step="any" value="0" placeholder="0"
-                class="w-full bg-cardInner border border-borderSubtle focus:border-[#ea580c] focus:outline-none rounded-lg pl-8 pr-3 py-2.5 text-sm font-mono font-semibold text-white transition" />
-            </div>
-          </div>
-
-          <!-- Conversion Result Display Box -->
-          <div class="bg-cardInner border border-borderSubtle rounded-xl py-5 px-4 text-center">
-            <div class="text-xs text-zinc-500 mb-1">Result</div>
-            <div id="ilsResultDisplay" class="font-mono text-lg sm:text-xl font-semibold text-zinc-400">Enter an amount</div>
-          </div>
-
-          <!-- Quick Conversions 2x2 Grid -->
-          <div class="space-y-2">
-            <div class="text-xs text-zinc-400">Quick conversions</div>
-            <div class="grid grid-cols-2 gap-2" id="quickConversionsGrid">
-              <!-- Rendered dynamically from exchange rate -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Helper Footer Tip -->
-        <div class="bg-cardInner/80 border border-borderSubtle rounded-lg p-3 flex items-start gap-2.5 text-xs text-zinc-400">
-          <svg class="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          <span>Use it before a trade to see the potential profit or loss in shekels.</span>
-        </div>
-      </section>
-    </div>
-
-    <!-- Bottom Collapsible Card: Current prices / Contract Specs -->
-    <section class="bg-panelBg border border-borderSubtle rounded-xl overflow-hidden shadow-xl shadow-black/25">
-      <div class="px-5 sm:px-6 py-4 border-b border-borderSubtle flex flex-wrap items-center justify-between gap-3">
-        <button id="togglePricesCollapseBtn" type="button" class="flex items-center gap-3 text-left group focus:outline-none">
           <div>
             <div class="flex items-center gap-2">
-              <h2 class="text-base font-semibold text-white group-hover:text-zinc-200 transition">Current prices</h2>
-              <span class="text-xs text-zinc-500 font-normal">4 contracts · click a row to pick it</span>
+              <h2 class="text-sm font-semibold text-white">Take Profit Trader Account & Drawdown Tracker</h2>
+              <span id="tptPhaseBadge" class="rounded bg-[#262626] px-2 py-0.5 font-mono text-[11px] text-neutral-300">TEST (EOD)</span>
             </div>
-            <div class="text-xs text-zinc-500 mt-0.5 flex items-center gap-2">
-              <span>Last update: <span id="lastPriceUpdateTime" class="font-mono text-zinc-300">--:--:--</span></span>
-              <span class="text-zinc-700">·</span>
-              <span class="text-zinc-500">Click price to edit manually</span>
-            </div>
+            <p class="text-xs text-neutral-400">Track trailing drawdown buffer, auto-scale risk per trade, or import Tradovate CSV reports</p>
           </div>
-        </button>
+        </div>
 
-        <div class="flex items-center gap-2.5">
-          <button id="updatePricesBtn" type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cardInner hover:bg-[#242424] border border-borderSubtle hover:border-borderHover text-xs font-medium text-zinc-200 transition">
-            <svg id="updatePricesIcon" class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>Update prices</span>
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- CSV Upload Trigger -->
+          <label for="csvFileInput" class="cursor-pointer rounded-md border border-[#383838] bg-[#262626] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-[#d96b43] hover:text-white">
+            ↑ Import Tradovate CSV
+          </label>
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
 
-          <button id="collapseChevronBtn" type="button" aria-label="Toggle current prices table"
-            class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#242424] transition">
-            <svg id="collapseChevronIcon" class="w-4 h-4 transform transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-            </svg>
+          <button id="resetTptBtn" class="rounded-md border border-[#2e2e2e] bg-[#181818] px-2.5 py-1.5 text-xs text-neutral-400 transition hover:text-neutral-200" title="Reset account balance to starting size">
+            Reset Account
           </button>
         </div>
       </div>
 
-      <div id="pricesTableWrapper" class="overflow-x-auto transition-all">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-borderSubtle text-[11px] font-medium uppercase tracking-wider text-zinc-500 bg-[#171717]">
-              <th class="py-3 px-5 sm:px-6">Instrument</th>
-              <th class="py-3 px-4">Name</th>
-              <th class="py-3 px-4">Current price</th>
-              <th class="py-3 px-4">Tick size</th>
-              <th class="py-3 px-4">Tick value</th>
-              <th class="py-3 px-4">Point value</th>
-              <th class="py-3 px-5 sm:px-6 text-right">1-Contract risk</th>
+      <!-- Account Controls & Live Metrics Grid -->
+      <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+        <!-- Left: Account Tier & Balance Inputs (5 cols) -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-5">
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-neutral-400">Account Tier</label>
+            <select id="tptTierSelect" class="w-full rounded-lg border border-[#333] bg-[#262626] px-2.5 py-2 font-mono text-xs text-white focus:border-[#d96b43] focus:outline-none">
+              <option value="25000">$25K ($1.5K DD)</option>
+              <option value="50000" selected>$50K ($2.0K DD)</option>
+              <option value="75000">$75K ($2.5K DD)</option>
+              <option value="100000">$100K ($3.0K DD)</option>
+              <option value="150000">$150K ($4.5K DD)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-neutral-400">Account Mode</label>
+            <select id="tptModeSelect" class="w-full rounded-lg border border-[#333] bg-[#262626] px-2.5 py-2 font-mono text-xs text-white focus:border-[#d96b43] focus:outline-none">
+              <option value="TEST">Test (EOD DD)</option>
+              <option value="PRO">PRO (Intraday)</option>
+            </select>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1">
+            <label class="mb-1 block text-[11px] font-medium text-neutral-400">Current Balance ($)</label>
+            <input id="tptBalanceInput" type="number" step="0.01" value="50000" class="w-full rounded-lg border border-[#333] bg-[#262626] px-2.5 py-2 font-mono text-xs text-white focus:border-[#d96b43] focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Middle: Drawdown Gauge & Key Numbers (4 cols) -->
+        <div class="flex flex-col justify-between rounded-lg border border-[#2a2a2a] bg-[#151515] p-3 lg:col-span-4">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-neutral-400">Remaining Drawdown Buffer</span>
+            <span id="tptRemainingBuffer" class="font-mono font-semibold text-[#22c55e]">$2,000.00</span>
+          </div>
+
+          <div class="my-2 h-2 w-full overflow-hidden rounded-full bg-[#262626]">
+            <div id="tptBufferBar" class="h-full rounded-full bg-[#22c55e] transition-all duration-300" style="width: 100%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-neutral-400 font-mono">
+            <span>Liq. Floor: <strong id="tptLiqFloor" class="text-neutral-200">$48,000</strong></span>
+            <span>Peak EOD: <strong id="tptHighWater" class="text-neutral-200">$50,000</strong></span>
+            <span>Max Cts: <strong id="tptMaxContracts" class="text-neutral-200">6</strong></span>
+          </div>
+        </div>
+
+        <!-- Right: Auto-Risk % Sync & Quick P&L Log (3 cols) -->
+        <div class="flex flex-col justify-between rounded-lg border border-[#2a2a2a] bg-[#151515] p-3 lg:col-span-3">
+          <div class="flex items-center justify-between">
+            <label class="flex cursor-pointer items-center gap-2 text-xs text-neutral-200">
+              <input id="syncRiskToggle" type="checkbox" class="h-3.5 w-3.5 rounded border-[#444] bg-[#262626] accent-[#d96b43]" />
+              <span>Auto-risk % of buffer</span>
+            </label>
+            <div class="flex items-center gap-1">
+              <input id="bufferRiskPctInput" type="number" min="1" max="100" step="1" value="10" class="w-12 rounded border border-[#333] bg-[#262626] px-1.5 py-0.5 text-right font-mono text-xs text-white focus:border-[#d96b43] focus:outline-none" />
+              <span class="text-xs text-neutral-400">%</span>
+            </div>
+          </div>
+
+          <div class="mt-2.5 flex items-center gap-1.5">
+            <input id="manualPnlInput" type="number" step="0.01" placeholder="Log trade P&L ($)" class="w-full rounded border border-[#333] bg-[#262626] px-2 py-1 font-mono text-xs text-white placeholder-neutral-500 focus:border-[#d96b43] focus:outline-none" />
+            <button id="addPnlBtn" class="shrink-0 rounded bg-[#262626] border border-[#383838] px-2.5 py-1 text-xs font-medium text-neutral-200 hover:bg-[#333]">
+              + Add
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- CSV Import Status Banner (hidden until CSV uploaded) -->
+      <div id="csvStatusBanner" class="mt-3 hidden items-center justify-between rounded-lg border border-[#22c55e]/30 bg-[#22c55e]/10 px-3 py-2 text-xs text-neutral-200">
+        <span id="csvStatusText">Imported CSV trades successfully.</span>
+        <button id="dismissCsvBanner" class="text-neutral-400 hover:text-white">✕</button>
+      </div>
+    </section>
+
+    <!-- Main 3-Column Risk Calculator Grid -->
+    <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+
+      <!-- Column 1: Position Size Inputs (4 cols) -->
+      <div class="flex flex-col justify-between rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5 lg:col-span-4">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Position size</h2>
+            <span id="autoSyncBadge" class="hidden rounded bg-[#d96b43]/20 px-2 py-0.5 font-mono text-[10px] font-medium text-[#e08b49]">SYNCED TO TPT BUFFER</span>
+          </div>
+
+          <!-- Instrument Selector -->
+          <div>
+            <label class="mb-1.5 block text-xs text-neutral-400">Instrument</label>
+            <div class="relative">
+              <select id="instrumentSelect" class="w-full appearance-none rounded-lg border border-[#333] bg-[#262626] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none">
+                <option value="MNQ1!">MNQ1! — Micro E-mini Nasdaq-100 ($2/pt)</option>
+                <option value="MES1!">MES1! — Micro E-mini S&P 500 ($5/pt)</option>
+                <option value="MGC1!">MGC1! — Micro Gold ($10/pt)</option>
+                <option value="MCL1!">MCL1! — Micro WTI Crude Oil ($100/pt)</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-neutral-400">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
+              </div>
+            </div>
+            <div class="mt-1.5 flex items-center gap-2 text-xs text-neutral-400">
+              <span id="selectedSymbolBadge" class="rounded bg-[#d96b43]/15 px-1.5 py-0.5 font-mono font-semibold text-[#d96b43]">MNQ1!</span>
+              <span id="selectedInstrumentDesc">Micro E-mini Nasdaq-100</span>
+            </div>
+          </div>
+
+          <!-- Risk Amount & Stop Loss Grid -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- How much to risk -->
+            <div>
+              <label class="mb-1.5 block text-xs text-neutral-400">How much to risk?</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-neutral-400">$</span>
+                <input id="riskAmountInput" type="number" min="1" step="any" value="100" class="w-full rounded-lg border border-[#333] bg-[#262626] py-2 pl-7 pr-3 font-mono text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none" />
+              </div>
+              <div class="mt-2 grid grid-cols-4 gap-1.5">
+                <button type="button" data-risk="50" class="risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]">$50</button>
+                <button type="button" data-risk="100" class="risk-preset rounded border border-[#d96b43] bg-[#d96b43]/15 py-1 font-mono text-xs font-semibold text-white transition">$100</button>
+                <button type="button" data-risk="200" class="risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]">$200</button>
+                <button type="button" data-risk="500" class="risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]">$500</button>
+              </div>
+            </div>
+
+            <!-- Stop loss -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label id="stopLossLabel" class="text-xs text-neutral-400">Stop loss (points)</label>
+                <div class="inline-flex rounded-md border border-[#333] bg-[#222] p-0.5 text-[11px]">
+                  <button type="button" id="unitPointsBtn" class="rounded bg-[#383838] px-2 py-0.5 font-medium text-white">points</button>
+                  <button type="button" id="unitTicksBtn" class="rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">ticks</button>
+                </div>
+              </div>
+              <input id="stopLossInput" type="number" min="0.01" step="any" value="20" class="w-full rounded-lg border border-[#333] bg-[#262626] px-3 py-2 font-mono text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none" />
+              <div class="mt-2 flex items-center justify-between text-xs text-neutral-400">
+                <span>Point value: <strong id="pointValueDisplay" class="font-mono text-neutral-200">$2</strong></span>
+                <span id="convertedStopDisplay" class="font-mono text-[11px] text-neutral-500">80 ticks</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 border-t border-[#262626] pt-3 text-xs text-neutral-500">
+          Tick size: <span id="tickSizeDisplay" class="font-mono text-neutral-300">0.25</span> ·
+          Tick value: <span id="tickValueDisplay" class="font-mono text-neutral-300">$0.50</span>
+        </div>
+      </div>
+
+      <!-- Column 2: Contract Output & Visual Risk Bars (5 cols) -->
+      <div class="flex flex-col justify-between rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5 lg:col-span-5">
+        <div>
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs text-neutral-400">Contracts</span>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="exactContractsSub" class="font-mono text-lg text-neutral-400">2.5</span>
+                <span id="recommendedContractsMain" class="font-mono text-5xl font-bold tracking-tight text-white">2</span>
+              </div>
+              <p class="mt-1 text-xs text-neutral-400"><span id="contractsSymbolName">MNQ1!</span> contracts</p>
+            </div>
+
+            <div class="text-right">
+              <span class="text-xs text-neutral-400">Actual risk</span>
+              <div class="mt-1 font-mono text-sm">
+                <strong id="actualRiskDisplay" class="text-base text-white">$80.00</strong>
+                <span class="text-neutral-400">of $<span id="requestedRiskDisplay">100</span> requested</span>
+              </div>
+              <div id="tptRuleCheck" class="mt-1.5 inline-flex items-center gap-1 rounded bg-[#22c55e]/10 px-2 py-0.5 font-mono text-[11px] text-[#22c55e]">
+                ✓ Within TPT limit
+              </div>
+            </div>
+          </div>
+
+          <!-- Actual vs Requested Progress Bar -->
+          <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#262626]">
+            <div id="actualRiskProgressBar" class="h-full rounded-full bg-[#d96b43] transition-all duration-200" style="width: 80%;"></div>
+          </div>
+
+          <!-- Risk by Number of Contracts -->
+          <div class="mt-5">
+            <div class="mb-2.5 flex items-center justify-between text-xs text-neutral-400">
+              <span>Risk by number of contracts · vertical line is your max risk</span>
+            </div>
+            <div id="contractBarsContainer" class="space-y-2.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Formula Footer -->
+        <div class="mt-5 flex items-center justify-between rounded-lg border border-[#282828] bg-[#151515] px-3.5 py-2.5 font-mono text-xs text-neutral-300">
+          <span id="formulaDisplay">$100 / (20 × $2) = 2.50</span>
+          <button id="copyFormulaBtn" class="text-[11px] text-neutral-400 transition hover:text-white">Copy</button>
+        </div>
+      </div>
+
+      <!-- Column 3: Convert to Shekels (3 cols) -->
+      <div class="flex flex-col justify-between rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5 lg:col-span-3">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Convert to shekels</h2>
+            <button id="editRateBtn" class="flex items-center gap-1.5 rounded-full border border-[#333] bg-[#242424] px-2.5 py-1 font-mono text-xs text-neutral-200 transition hover:border-[#d96b43]" title="Click to set custom USD/ILS rate">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#22c55e]"></span>
+              <span>₪<span id="ilsRateDisplay">3.25</span></span>
+            </button>
+          </div>
+
+          <div>
+            <label class="mb-1.5 block text-xs text-neutral-400">Amount in dollars</label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-neutral-400">$</span>
+              <input id="usdConvertInput" type="number" min="0" step="any" placeholder="0" class="w-full rounded-lg border border-[#333] bg-[#262626] py-2 pl-7 pr-3 font-mono text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none" />
+            </div>
+            <div class="mt-2 flex gap-1.5">
+              <button type="button" id="syncActualRiskIlsBtn" class="flex-1 rounded border border-[#333] bg-[#222] py-1 text-[11px] text-neutral-300 transition hover:bg-[#2c2c2c] hover:text-white">Actual risk</button>
+              <button type="button" id="syncMaxRiskIlsBtn" class="flex-1 rounded border border-[#333] bg-[#222] py-1 text-[11px] text-neutral-300 transition hover:bg-[#2c2c2c] hover:text-white">Max risk</button>
+            </div>
+          </div>
+
+          <!-- Shekel Result Box -->
+          <div class="rounded-lg border border-[#282828] bg-[#151515] p-3.5 text-center">
+            <span class="block text-[11px] text-neutral-500">Result</span>
+            <div id="ilsResultDisplay" class="mt-1 font-mono text-xl font-bold text-white">Enter an amount</div>
+          </div>
+
+          <!-- Quick Conversions -->
+          <div>
+            <span class="mb-2 block text-xs text-neutral-400">Quick conversions</span>
+            <div id="quickIlsGrid" class="grid grid-cols-2 gap-2">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-[11px] leading-relaxed text-neutral-500">
+          Use before entering a trade to check your potential profit or loss in shekels.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- Collapsible Current Prices & Contract Specs Table -->
+    <section class="rounded-xl border border-[#2a2a2a] bg-[#1b1b1b]">
+      <div class="flex items-center justify-between px-5 py-3.5">
+        <button id="toggleTableBtn" class="flex items-center gap-2 text-left">
+          <span class="text-sm font-semibold text-white">Current prices</span>
+          <span class="text-xs text-neutral-400">4 contracts · click a row to pick it</span>
+        </button>
+
+        <div class="flex items-center gap-3">
+          <span id="lastUpdateText" class="hidden text-xs text-neutral-500 sm:inline">Last update: --:--:--</span>
+          <button id="updatePricesBtn" class="rounded-md border border-[#333] bg-[#242424] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:bg-[#2e2e2e]">
+            ↻ Update prices
+          </button>
+        </div>
+      </div>
+
+      <div id="pricesTableWrapper" class="overflow-x-auto border-t border-[#262626]">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-[#262626] bg-[#161616] text-neutral-400">
+            <tr>
+              <th class="px-5 py-2.5 font-medium">Instrument</th>
+              <th class="px-5 py-2.5 font-medium">Name</th>
+              <th class="px-5 py-2.5 font-medium">Current price (editable)</th>
+              <th class="px-5 py-2.5 font-medium">Tick size</th>
+              <th class="px-5 py-2.5 font-medium">Tick value</th>
+              <th class="px-5 py-2.5 font-medium">Point value</th>
             </tr>
           </thead>
-          <tbody id="contractsTableBody" class="divide-y divide-borderSubtle text-sm">
-            <!-- Rows populated dynamically via JS -->
+          <tbody id="instrumentsTableBody" class="divide-y divide-[#242424]">
+            <!-- Populated dynamically via JS -->
           </tbody>
         </table>
       </div>
@@ -375,677 +393,596 @@
 
   </main>
 
-  <!-- Subtle Toast Notification -->
-  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-[#222222] border border-[#363636] text-zinc-100 text-xs font-medium px-4 py-2.5 rounded-lg shadow-2xl flex items-center gap-2">
-    <span class="w-2 h-2 rounded-full bg-[#ea580c]"></span>
-    <span id="toastMessage">Copied to clipboard</span>
-  </div>
-
   <script>
-    /**
-     * Exact CME Micro Futures Specifications & Reference Prices
-     */
-    const INSTRUMENTS = {
+    // ==========================================
+    // 1. Contract & Take Profit Trader Specs
+    // ==========================================
+    const CONTRACTS = {
       'MNQ1!': {
         symbol: 'MNQ1!',
-        shortCode: 'MNQ',
-        name: 'Micro E-Mini Nasdaq-100',
+        name: 'Micro E-mini Nasdaq-100',
         tickSize: 0.25,
         tickValue: 0.50,
         pointValue: 2.00,
-        ticksPerPoint: 4,
-        decimals: 2,
-        defaultPrice: 21450.25,
-        defaultChange: 142.50
+        price: 25420.50,
+        change: +142.25
       },
       'MES1!': {
         symbol: 'MES1!',
-        shortCode: 'MES',
-        name: 'Micro E-Mini S&P 500',
+        name: 'Micro E-mini S&P 500',
         tickSize: 0.25,
         tickValue: 1.25,
         pointValue: 5.00,
-        ticksPerPoint: 4,
-        decimals: 2,
-        defaultPrice: 6042.50,
-        defaultChange: 28.75
+        price: 6045.75,
+        change: +24.50
       },
       'MGC1!': {
         symbol: 'MGC1!',
-        shortCode: 'MGC',
         name: 'Micro Gold',
         tickSize: 0.10,
         tickValue: 1.00,
         pointValue: 10.00,
-        ticksPerPoint: 10,
-        decimals: 2,
-        defaultPrice: 2684.40,
-        defaultChange: -14.20
+        price: 2685.40,
+        change: -11.20
       },
       'MCL1!': {
         symbol: 'MCL1!',
-        shortCode: 'MCL',
         name: 'Micro WTI Crude Oil',
         tickSize: 0.01,
         tickValue: 1.00,
         pointValue: 100.00,
-        ticksPerPoint: 100,
-        decimals: 2,
-        defaultPrice: 69.85,
-        defaultChange: -0.64
+        price: 68.85,
+        change: +0.64
       }
     };
 
-    const STORAGE_KEY = 'futures_risk_calc_state_v2';
+    const TPT_TIERS = {
+      25000:  { maxDrawdown: 1500, maxContracts: 3 },
+      50000:  { maxDrawdown: 2000, maxContracts: 6 },
+      75000:  { maxDrawdown: 2500, maxContracts: 9 },
+      100000: { maxDrawdown: 3000, maxContracts: 12 },
+      150000: { maxDrawdown: 4500, maxContracts: 15 }
+    };
 
-    // Default Application State
+    // ==========================================
+    // 2. Application State (with localStorage)
+    // ==========================================
     let state = {
-      instrument: 'MNQ1!',
-      riskAmount: 100,
-      defaultRiskAmount: 100,
+      selectedSymbol: 'MNQ1!',
+      riskAmount: Number(localStorage.getItem('defaultRiskAmount')) || 100,
+      defaultRiskAmount: Number(localStorage.getItem('defaultRiskAmount')) || 100,
       stopLoss: 20,
-      stopMode: 'points', // 'points' | 'ticks'
-      exchangeRate: 3.25,
+      stopUnit: 'points', // 'points' | 'ticks'
+      ilsRate: Number(localStorage.getItem('customIlsRate')) || 3.25,
       usdToConvert: 0,
-      pricesCollapsed: false,
-      lastPriceUpdate: '',
-      marketData: {
-        'MNQ1!': { price: 21450.25, change: 142.50 },
-        'MES1!': { price: 6042.50, change: 28.75 },
-        'MGC1!': { price: 2684.40, change: -14.20 },
-        'MCL1!': { price: 69.85, change: -0.64 }
+      tpt: JSON.parse(localStorage.getItem('tptAccountState')) || {
+        tier: 50000,
+        mode: 'TEST',
+        balance: 50000,
+        highWaterMark: 50000,
+        syncRiskToBuffer: false,
+        bufferRiskPct: 10
       }
     };
 
-    // Load saved state from localStorage if available
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && INSTRUMENTS[parsed.instrument]) {
-            state = {
-              ...state,
-              ...parsed,
-              marketData: { ...state.marketData, ...(parsed.marketData || {}) }
-            };
-          }
-        }
-      } catch (e) {
-        console.warn('Could not load saved state:', e);
+    function saveTptState() {
+      localStorage.setItem('tptAccountState', JSON.stringify(state.tpt));
+    }
+
+    // ==========================================
+    // 3. Take Profit Trader Drawdown Logic
+    // ==========================================
+    function getTptMetrics() {
+      const tierSpec = TPT_TIERS[state.tpt.tier];
+      const startBal = Number(state.tpt.tier);
+      const currentBal = Number(state.tpt.balance);
+
+      if (currentBal > state.tpt.highWaterMark) {
+        state.tpt.highWaterMark = currentBal;
       }
-      if (!state.lastPriceUpdate) {
-        state.lastPriceUpdate = getFormattedTime();
-      }
+
+      // Trailing floor locks at starting balance once profits exceed maxDrawdown
+      const rawFloor = state.tpt.highWaterMark - tierSpec.maxDrawdown;
+      const liqFloor = Math.min(startBal, rawFloor);
+      const remainingBuffer = Math.max(0, currentBal - liqFloor);
+      const bufferPct = Math.min(100, (remainingBuffer / tierSpec.maxDrawdown) * 100);
+
+      return {
+        tierSpec,
+        startBal,
+        currentBal,
+        highWaterMark: state.tpt.highWaterMark,
+        liqFloor,
+        remainingBuffer,
+        bufferPct
+      };
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('Could not save state:', e);
-      }
-    }
+    function updateTptUI() {
+      const m = getTptMetrics();
+      saveTptState();
 
-    function getFormattedTime() {
-      const now = new Date();
-      return now.toTimeString().split(' ')[0];
-    }
+      document.getElementById('tptTierSelect').value = state.tpt.tier;
+      document.getElementById('tptModeSelect').value = state.tpt.mode;
+      document.getElementById('tptBalanceInput').value = m.currentBal;
+      document.getElementById('tptPhaseBadge').textContent = state.tpt.mode === 'TEST' ? 'TEST (EOD)' : 'PRO (INTRADAY)';
 
-    // Format helpers
-    function formatUSD(val, decimals = 2) {
-      return '$' + Number(val).toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-      });
-    }
+      document.getElementById('tptRemainingBuffer').textContent = `$${m.remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('tptRemainingBuffer').className = `font-mono font-semibold ${m.bufferPct > 35 ? 'text-[#22c55e]' : m.bufferPct > 15 ? 'text-[#e08b49]' : 'text-[#ef4444]'}`;
 
-    function formatILS(val, decimals = 2) {
-      return '₪' + Number(val).toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-      });
-    }
+      const bar = document.getElementById('tptBufferBar');
+      bar.style.width = `${m.bufferPct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${m.bufferPct > 35 ? 'bg-[#22c55e]' : m.bufferPct > 15 ? 'bg-[#e08b49]' : 'bg-[#ef4444]'}`;
 
-    function formatCleanNumber(val) {
-      if (Number.isInteger(val)) return val.toString();
-      return parseFloat(val.toFixed(4)).toString();
-    }
+      document.getElementById('tptLiqFloor').textContent = `$${m.liqFloor.toLocaleString('en-US')}`;
+      document.getElementById('tptHighWater').textContent = `$${m.highWaterMark.toLocaleString('en-US')}`;
+      document.getElementById('tptMaxContracts').textContent = m.tierSpec.maxContracts;
 
-    function showToast(msg) {
-      const toast = document.getElementById('toastNotification');
-      const toastMsg = document.getElementById('toastMessage');
-      toastMsg.textContent = msg;
-      toast.classList.remove('translate-y-16', 'opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('translate-y-16', 'opacity-0');
-      }, 2200);
-    }
+      document.getElementById('headerTptSummary').textContent =
+        `TPT $${state.tpt.tier / 1000}K · $${Math.round(m.remainingBuffer).toLocaleString()} Buffer`;
 
-    // Populate custom dropdown menu
-    function renderInstrumentDropdown() {
-      const menu = document.getElementById('instrumentDropdownMenu');
-      menu.innerHTML = Object.values(INSTRUMENTS).map(inst => {
-        const isSelected = inst.symbol === state.instrument;
-        return `
-          <button type="button" data-symbol="${inst.symbol}" role="option" aria-selected="${isSelected}"
-            class="w-full text-left px-3.5 py-2.5 flex items-center justify-between hover:bg-[#262626] transition ${isSelected ? 'bg-[#ea580c]/12' : ''}">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-sm ${isSelected ? 'text-[#fb923c]' : 'text-white'}">${inst.symbol}</span>
-                <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#141414] text-zinc-300 border border-[#2c2c2c]">$${inst.pointValue}/pt</span>
-              </div>
-              <div class="text-xs text-zinc-400 mt-0.5">${inst.name}</div>
-            </div>
-            <div class="text-right font-mono text-[11px] text-zinc-500">
-              <div>Tick: $${inst.tickValue.toFixed(2)}</div>
-              <div>Size: ${inst.tickSize}</div>
-            </div>
-          </button>
-        `;
-      }).join('');
+      document.getElementById('syncRiskToggle').checked = state.tpt.syncRiskToBuffer;
+      document.getElementById('bufferRiskPctInput').value = state.tpt.bufferRiskPct;
 
-      menu.querySelectorAll('button[data-symbol]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectInstrument(btn.dataset.symbol);
-          menu.classList.add('hidden');
-          document.getElementById('instrumentDropdownBtn').setAttribute('aria-expanded', 'false');
-        });
-      });
-    }
+      const autoBadge = document.getElementById('autoSyncBadge');
+      const riskInput = document.getElementById('riskAmountInput');
 
-    function selectInstrument(symbol) {
-      if (!INSTRUMENTS[symbol]) return;
-      state.instrument = symbol;
-      saveState();
-      updateUI();
-    }
-
-    // Core calculation & UI render pipeline
-    function updateUI() {
-      const spec = INSTRUMENTS[state.instrument];
-      const riskBudget = Math.max(0, parseFloat(state.riskAmount) || 0);
-      const slValue = Math.max(0, parseFloat(state.stopLoss) || 0);
-
-      // 1. Update Instrument Selector Header
-      document.getElementById('selectedSymbol').textContent = spec.symbol;
-      document.getElementById('selectedPointBadge').textContent = `$${spec.pointValue}/pt`;
-      document.getElementById('selectedFullName').textContent = spec.name;
-      document.getElementById('defaultRiskBadge').textContent = `Default: $${formatCleanNumber(state.defaultRiskAmount || 100)}`;
-      renderInstrumentDropdown();
-
-      // 2. Highlight Risk Preset Buttons
-      document.querySelectorAll('.risk-preset-btn').forEach(btn => {
-        const presetVal = parseFloat(btn.dataset.risk);
-        if (presetVal === riskBudget) {
-          btn.className = 'risk-preset-btn py-1.5 rounded-lg text-xs font-mono font-medium border border-[#ea580c] bg-[#ea580c]/15 text-[#fb923c] transition';
-        } else {
-          btn.className = 'risk-preset-btn py-1.5 rounded-lg text-xs font-mono font-medium border border-borderSubtle bg-cardInner text-zinc-300 hover:border-borderHover transition';
-        }
-      });
-
-      // 3. Stop Loss Mode & Unit Calculation
-      const isPoints = state.stopMode === 'points';
-      const unitValue = isPoints ? spec.pointValue : spec.tickValue;
-
-      const modePointsBtn = document.getElementById('modePointsBtn');
-      const modeTicksBtn = document.getElementById('modeTicksBtn');
-      if (isPoints) {
-        modePointsBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#2a2a2a] text-white shadow-sm transition';
-        modeTicksBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-zinc-200 transition';
-        document.getElementById('stopLossLabel').textContent = 'Stop loss (points)';
-        document.getElementById('unitValueReadout').innerHTML =
-          `Point value: <strong class="text-zinc-200 font-mono">$${formatCleanNumber(spec.pointValue)}</strong> · Tick: <strong class="text-zinc-300 font-mono">$${spec.tickValue.toFixed(2)}</strong>`;
-        const eqTicks = slValue * spec.ticksPerPoint;
-        document.getElementById('equivalentUnitReadout').textContent = `= ${formatCleanNumber(eqTicks)} ticks`;
+      if (state.tpt.syncRiskToBuffer) {
+        const dynamicRisk = Math.max(1, Math.floor((m.remainingBuffer * state.tpt.bufferRiskPct) / 100));
+        state.riskAmount = dynamicRisk;
+        riskInput.value = dynamicRisk;
+        autoBadge.classList.remove('hidden');
       } else {
-        modeTicksBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#2a2a2a] text-white shadow-sm transition';
-        modePointsBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-zinc-200 transition';
-        document.getElementById('stopLossLabel').textContent = 'Stop loss (ticks)';
-        document.getElementById('unitValueReadout').innerHTML =
-          `Tick value: <strong class="text-zinc-200 font-mono">$${spec.tickValue.toFixed(2)}</strong> · Pt: <strong class="text-zinc-300 font-mono">$${formatCleanNumber(spec.pointValue)}</strong>`;
-        const eqPoints = slValue / spec.ticksPerPoint;
-        document.getElementById('equivalentUnitReadout').textContent = `= ${formatCleanNumber(eqPoints)} pts`;
+        autoBadge.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 4. Tradovate CSV Parser (Orders & Performance)
+    // ==========================================
+    function parseTradovateCsv(csvText) {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return null;
+
+      const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+
+      // Look for P&L / Profit column in Tradovate Performance or Trades CSV
+      const pnlColIdx = headers.findIndex(h =>
+        h === 'pnl' || h === 'p&l' || h === 'profit' || h === 'net profit' || h === 'gross p&l'
+      );
+
+      if (pnlColIdx === -1) {
+        return { error: 'Could not find a P&L column. Export the "Performance" or "Trades" CSV from Tradovate.' };
       }
 
-      // 4. Risk Per Contract & Position Sizing Math
-      const riskPerContract = slValue * unitValue;
-      const exactContracts = riskPerContract > 0 ? (riskBudget / riskPerContract) : 0;
+      let totalPnl = 0;
+      let tradeCount = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        // Split CSV respecting quotes
+        const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+        if (!cols || cols.length <= pnlColIdx) continue;
+
+        let rawVal = cols[pnlColIdx].replace(/[",\$]/g, '').trim();
+        // Handle accounting negative format: $(125.50) -> -125.50
+        if (rawVal.startsWith('(') && rawVal.endsWith(')')) {
+          rawVal = '-' + rawVal.slice(1, -1);
+        }
+
+        const val = parseFloat(rawVal);
+        if (!isNaN(val)) {
+          totalPnl += val;
+          tradeCount++;
+        }
+      }
+
+      return { totalPnl, tradeCount };
+    }
+
+    // ==========================================
+    // 5. Core Risk Calculator Rendering
+    // ==========================================
+    function recalculate() {
+      const contract = CONTRACTS[state.selectedSymbol];
+      const tptMetrics = getTptMetrics();
+
+      const risk = Math.max(0, Number(state.riskAmount) || 0);
+      const stopVal = Math.max(0.0001, Number(state.stopLoss) || 0);
+
+      const stopInPoints = state.stopUnit === 'points'
+        ? stopVal
+        : stopVal * contract.tickSize;
+
+      const riskPerContract = stopInPoints * contract.pointValue;
+      const exactContracts = riskPerContract > 0 ? risk / riskPerContract : 0;
       const wholeContracts = Math.floor(exactContracts);
       const actualRisk = wholeContracts * riskPerContract;
 
-      document.getElementById('exactContractsMuted').textContent = exactContracts.toFixed(1);
-      document.getElementById('recommendedContractsBig').textContent = wholeContracts;
-      document.getElementById('contractsSubtitle').textContent = `${spec.symbol} contracts`;
+      // Left column updates
+      document.getElementById('selectedSymbolBadge').textContent = contract.symbol;
+      document.getElementById('selectedInstrumentDesc').textContent = contract.name;
+      document.getElementById('pointValueDisplay').textContent = `$${contract.pointValue}`;
+      document.getElementById('tickSizeDisplay').textContent = contract.tickSize;
+      document.getElementById('tickValueDisplay').textContent = `$${contract.tickValue.toFixed(2)}`;
 
-      // Actual Risk Progress Bar
-      document.getElementById('actualRiskText').textContent = formatUSD(actualRisk, 2);
-      document.getElementById('requestedRiskText').textContent = ` of ${formatUSD(riskBudget, 0)} requested`;
-
-      const pctOfRequested = riskBudget > 0 ? Math.min(100, (actualRisk / riskBudget) * 100) : 0;
-      document.getElementById('actualRiskBar').style.width = `${pctOfRequested}%`;
-
-      const zeroWarning = document.getElementById('zeroContractsWarning');
-      if (riskBudget > 0 && riskPerContract > riskBudget) {
-        zeroWarning.classList.remove('hidden');
+      if (state.stopUnit === 'points') {
+        const ticks = Math.round(stopVal / contract.tickSize);
+        document.getElementById('convertedStopDisplay').textContent = `${ticks} ticks`;
       } else {
-        zeroWarning.classList.add('hidden');
+        const pts = (stopVal * contract.tickSize).toFixed(2);
+        document.getElementById('convertedStopDisplay').textContent = `${pts} pts`;
       }
 
-      // 5. Formula Readout
-      const unitStr = isPoints ? `$${formatCleanNumber(spec.pointValue)}` : `$${spec.tickValue.toFixed(2)}`;
-      document.getElementById('formulaReadout').textContent =
-        `${formatUSD(riskBudget, 0)} / (${formatCleanNumber(slValue)} × ${unitStr}) = ${exactContracts.toFixed(2)}`;
+      // Highlight active risk preset button
+      document.querySelectorAll('.risk-preset').forEach(btn => {
+        const presetVal = Number(btn.dataset.risk);
+        if (presetVal === risk) {
+          btn.className = 'risk-preset rounded border border-[#d96b43] bg-[#d96b43]/15 py-1 font-mono text-xs font-semibold text-white transition';
+        } else {
+          btn.className = 'risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]';
+        }
+      });
 
-      // 6. Contract Tiers Visualization (1..4 contracts, or dynamically scaled if recommended > 4)
-      renderContractTiers(riskPerContract, riskBudget, wholeContracts);
+      // Middle column updates
+      document.getElementById('exactContractsSub').textContent = exactContracts.toFixed(2).replace(/\.00$/, '');
+      document.getElementById('recommendedContractsMain').textContent = wholeContracts;
+      document.getElementById('contractsSymbolName').textContent = contract.symbol;
+      document.getElementById('actualRiskDisplay').textContent = `$${actualRisk.toFixed(2)}`;
+      document.getElementById('requestedRiskDisplay').textContent = risk;
 
-      // 7. Shekel Converter Panel
-      updateShekelPanel();
+      const pctOfMax = risk > 0 ? Math.min(100, (actualRisk / risk) * 100) : 0;
+      document.getElementById('actualRiskProgressBar').style.width = `${pctOfMax}%`;
 
-      // 8. Bottom Current Prices / Contract Specifications Table
-      renderPricesTable(slValue, isPoints);
-      applyCollapseState();
+      // TPT compliance badge check
+      const ruleBadge = document.getElementById('tptRuleCheck');
+      if (wholeContracts > tptMetrics.tierSpec.maxContracts) {
+        ruleBadge.className = 'mt-1.5 inline-flex items-center gap-1 rounded bg-[#ef4444]/15 px-2 py-0.5 font-mono text-[11px] text-[#ef4444]';
+        ruleBadge.textContent = `⚠ Exceeds ${tptMetrics.tierSpec.maxContracts} ct limit`;
+      } else if (actualRisk > tptMetrics.remainingBuffer) {
+        ruleBadge.className = 'mt-1.5 inline-flex items-center gap-1 rounded bg-[#ef4444]/15 px-2 py-0.5 font-mono text-[11px] text-[#ef4444]';
+        ruleBadge.textContent = '⚠ Exceeds DD buffer';
+      } else {
+        ruleBadge.className = 'mt-1.5 inline-flex items-center gap-1 rounded bg-[#22c55e]/10 px-2 py-0.5 font-mono text-[11px] text-[#22c55e]';
+        ruleBadge.textContent = '✓ Within TPT limit';
+      }
+
+      // Formula string
+      document.getElementById('formulaDisplay').textContent =
+        `$${risk} / (${stopInPoints} × $${contract.pointValue}) = ${exactContracts.toFixed(2)}`;
+
+      // Render 1-4+ horizontal contract risk bars
+      renderContractBars(risk, riskPerContract, wholeContracts);
+
+      // Update Shekel Converter
+      updateShekelConverter(actualRisk, risk);
     }
 
-    function renderContractTiers(riskPerContract, riskBudget, activeContracts) {
-      const container = document.getElementById('contractTiersContainer');
+    function renderContractBars(maxRisk, riskPerContract, recommendedCount) {
+      const container = document.getElementById('contractBarsContainer');
+      const maxRows = Math.max(4, recommendedCount + 2);
+      const scaleCeiling = Math.max(maxRisk * 1.35, maxRows * riskPerContract, 1);
+      const markerPct = Math.min(96, (maxRisk / scaleCeiling) * 100);
 
-      let tiers = [1, 2, 3, 4];
-      if (activeContracts >= 4) {
-        tiers = [
-          Math.max(1, activeContracts - 1),
-          activeContracts,
-          activeContracts + 1,
-          activeContracts + 2
-        ];
-      }
+      let html = '';
+      for (let i = 1; i <= maxRows; i++) {
+        const rowRisk = i * riskPerContract;
+        const barPct = Math.min(100, (rowRisk / scaleCeiling) * 100);
+        const isOver = rowRisk > maxRisk;
+        const isSelected = i === recommendedCount;
+        const barColor = isOver ? 'bg-[#ef4444]' : 'bg-[#d96b43]';
 
-      const maxTierRisk = Math.max(riskBudget * 1.25, tiers[tiers.length - 1] * riskPerContract, 1);
-      const targetMarkerPct = Math.min(98, Math.max(2, (riskBudget / maxTierRisk) * 100));
-
-      container.innerHTML = tiers.map(count => {
-        const tierRisk = count * riskPerContract;
-        const barWidthPct = Math.min(100, (tierRisk / maxTierRisk) * 100);
-        const isRecommended = count === activeContracts && activeContracts > 0;
-        const isOverBudget = tierRisk > riskBudget + 0.0001;
-
-        let barColorClass = 'bg-emerald-500/60';
-        let labelClass = 'text-zinc-400';
-        let amountClass = 'text-zinc-300';
-
-        if (isRecommended) {
-          barColorClass = 'bg-[#ea580c]';
-          labelClass = 'text-white font-semibold';
-          amountClass = 'text-white font-semibold';
-        } else if (isOverBudget) {
-          barColorClass = 'bg-rose-500/85';
-          amountClass = 'text-rose-400';
-        }
-
-        const contractWord = count === 1 ? '1 contract' : `${count} contracts`;
-
-        return `
-          <div class="grid grid-cols-12 items-center gap-3 text-xs">
-            <div class="col-span-3 sm:col-span-3 truncate ${labelClass}">${contractWord}</div>
-            <div class="col-span-6 sm:col-span-7 relative h-3 flex items-center">
-              <!-- Track -->
-              <div class="w-full h-1.5 bg-cardInner rounded-full overflow-hidden border border-borderSubtle/50">
-                <div class="h-full rounded-full bar-fill ${barColorClass}" style="width: ${barWidthPct}%;"></div>
-              </div>
-              <!-- Target Budget Vertical Line -->
-              ${riskBudget > 0 ? `
-                <div class="target-marker absolute top-0 bottom-0 w-[2px] bg-white shadow-[0_0_6px_rgba(255,255,255,0.65)]"
-                     style="left: ${targetMarkerPct}%;"
-                     title="Max risk target: ${formatUSD(riskBudget, 2)}"></div>
-              ` : ''}
+        html += `
+          <div class="grid grid-cols-12 items-center gap-2 text-xs">
+            <span class="col-span-3 font-mono ${isSelected ? 'font-semibold text-white' : 'text-neutral-400'}">
+              ${i} contract${i > 1 ? 's' : ''}
+            </span>
+            <div class="relative col-span-6 h-2.5 rounded-full bg-[#262626]">
+              <div class="h-full rounded-full ${barColor} transition-all duration-200" style="width: ${barPct}%;"></div>
+              <div class="absolute -top-1 bottom-[-4px] w-[2px] bg-white/80" style="left: ${markerPct}%;"></div>
             </div>
-            <div class="col-span-3 sm:col-span-2 text-right font-mono ${amountClass}">
-              ${formatUSD(tierRisk, 2)}
-            </div>
+            <span class="col-span-3 text-right font-mono ${isOver ? 'text-[#ef4444]' : isSelected ? 'font-semibold text-white' : 'text-neutral-300'}">
+              $${rowRisk.toFixed(2)}
+            </span>
           </div>
         `;
-      }).join('');
+      }
+      container.innerHTML = html;
     }
 
-    function updateShekelPanel() {
-      const rate = Math.max(0.01, parseFloat(state.exchangeRate) || 3.25);
-      const usdAmount = Math.max(0, parseFloat(state.usdToConvert) || 0);
-      const resultEl = document.getElementById('ilsResultDisplay');
+    // ==========================================
+    // 6. USD to ILS Converter
+    // ==========================================
+    function updateShekelConverter(actualRisk, maxRisk) {
+      document.getElementById('ilsRateDisplay').textContent = state.ilsRate.toFixed(2);
+      const usdVal = Number(state.usdToConvert);
+      const resEl = document.getElementById('ilsResultDisplay');
 
-      if (usdAmount > 0) {
-        const ilsVal = usdAmount * rate;
-        resultEl.textContent = formatILS(ilsVal, 2);
-        resultEl.className = 'font-mono text-2xl font-bold text-white tracking-tight';
+      if (usdVal > 0) {
+        const ils = usdVal * state.ilsRate;
+        resEl.textContent = `₪${ils.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        resEl.className = 'mt-1 font-mono text-2xl font-bold text-[#22c55e]';
       } else {
-        resultEl.textContent = 'Enter an amount';
-        resultEl.className = 'font-mono text-base sm:text-lg font-medium text-zinc-400';
+        resEl.textContent = 'Enter an amount';
+        resEl.className = 'mt-1 font-mono text-base font-medium text-neutral-400';
       }
 
-      // Render 2x2 Quick Conversions
       const presets = [100, 500, 1000, 5000];
-      const grid = document.getElementById('quickConversionsGrid');
-      grid.innerHTML = presets.map(usd => {
-        const ils = usd * rate;
-        return `
-          <button type="button" data-usd="${usd}"
-            class="quick-conv-btn flex items-center justify-between px-3 py-2 rounded-lg bg-cardInner border border-borderSubtle hover:border-borderHover transition text-xs font-mono">
-            <span class="text-white font-semibold">$${usd.toLocaleString()}</span>
-            <span class="text-zinc-400">₪${Math.round(ils).toLocaleString()}</span>
-          </button>
-        `;
-      }).join('');
+      document.getElementById('quickIlsGrid').innerHTML = presets.map(amt => `
+        <button type="button" onclick="setUsdConvert(${amt})" class="flex items-center justify-between rounded-lg border border-[#2c2c2c] bg-[#161616] px-2.5 py-2 font-mono text-xs transition hover:border-[#d96b43]">
+          <span class="text-white font-semibold">$${amt.toLocaleString()}</span>
+          <span class="text-neutral-400">₪${Math.round(amt * state.ilsRate).toLocaleString()}</span>
+        </button>
+      `).join('');
 
-      grid.querySelectorAll('.quick-conv-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = parseFloat(btn.dataset.usd);
-          state.usdToConvert = val;
-          document.getElementById('usdConvertInput').value = val;
-          saveState();
-          updateShekelPanel();
-        });
-      });
+      document.getElementById('syncActualRiskIlsBtn').onclick = () => setUsdConvert(Number(actualRisk.toFixed(2)));
+      document.getElementById('syncMaxRiskIlsBtn').onclick = () => setUsdConvert(maxRisk);
     }
 
-    function renderPricesTable(slValue, isPoints) {
-      document.getElementById('lastPriceUpdateTime').textContent = state.lastPriceUpdate;
-      const tbody = document.getElementById('contractsTableBody');
+    window.setUsdConvert = function(val) {
+      state.usdToConvert = val;
+      document.getElementById('usdConvertInput').value = val;
+      recalculate();
+    };
 
-      tbody.innerHTML = Object.values(INSTRUMENTS).map(inst => {
-        const isActive = inst.symbol === state.instrument;
-        const unitVal = isPoints ? inst.pointValue : inst.tickValue;
-        const oneContractRisk = slValue * unitVal;
-        const mkt = state.marketData[inst.symbol] || { price: inst.defaultPrice, change: inst.defaultChange };
-        const isUp = mkt.change >= 0;
-        const changeArrow = isUp ? '↑' : '↓';
-        const priceColorClass = isUp ? 'text-emerald-400' : 'text-rose-400';
+    async function fetchLiveIlsRate() {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        const data = await res.json();
+        if (data && data.rates && data.rates.ILS && !localStorage.getItem('customIlsRate')) {
+          state.ilsRate = Number(data.rates.ILS.toFixed(2));
+          recalculate();
+        }
+      } catch (e) {
+        // Keep fallback 3.25
+      }
+    }
 
+    // ==========================================
+    // 7. Prices Table Rendering
+    // ==========================================
+    function renderPricesTable() {
+      const tbody = document.getElementById('instrumentsTableBody');
+      tbody.innerHTML = Object.values(CONTRACTS).map(c => {
+        const isSelected = c.symbol === state.selectedSymbol;
+        const isPos = c.change >= 0;
         return `
-          <tr data-symbol="${inst.symbol}"
-            class="cursor-pointer transition-colors ${isActive
-              ? 'bg-[#ea580c]/12 hover:bg-[#ea580c]/16'
-              : 'hover:bg-[#212121]'}">
-            <td class="py-3.5 px-5 sm:px-6 font-mono font-bold text-xs sm:text-sm ${isActive ? 'text-[#fb923c] border-l-2 border-[#ea580c]' : 'text-zinc-200'}">
-              <span class="inline-block px-2 py-0.5 rounded bg-cardInner border border-borderSubtle">${inst.symbol}</span>
+          <tr onclick="selectInstrument('${c.symbol}')" class="cursor-pointer transition ${isSelected ? 'bg-[#d96b43]/15 border-l-2 border-l-[#d96b43]' : 'hover:bg-[#222]'}">
+            <td class="px-5 py-3 font-mono font-semibold text-white">
+              <span class="rounded bg-[#282828] px-2 py-0.5">${c.symbol}</span>
             </td>
-            <td class="py-3.5 px-4 text-zinc-300 text-xs sm:text-sm">${inst.name}</td>
-            <td class="py-3.5 px-4 font-mono text-xs sm:text-sm ${priceColorClass}" onclick="event.stopPropagation()">
-              <div class="inline-flex items-center gap-1.5 group">
-                <span class="text-zinc-500">$</span>
-                <input type="number" step="${inst.tickSize}" data-price-input="${inst.symbol}" value="${mkt.price.toFixed(inst.decimals)}"
-                  aria-label="Current price for ${inst.symbol}"
-                  class="w-24 bg-transparent border-b border-transparent hover:border-zinc-600 focus:border-[#ea580c] focus:outline-none font-mono font-semibold ${priceColorClass} transition" />
-                <span class="text-[11px] opacity-90">${changeArrow}${Math.abs(mkt.change).toFixed(inst.decimals)}</span>
-              </div>
+            <td class="px-5 py-3 text-neutral-300">${c.name}</td>
+            <td class="px-5 py-3 font-mono" onclick="event.stopPropagation()">
+              <input type="number" step="any" value="${c.price.toFixed(2)}"
+                onchange="updateContractPrice('${c.symbol}', this.value)"
+                class="w-28 rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-white hover:border-[#383838] focus:border-[#d96b43] focus:bg-[#262626] focus:outline-none" />
+              <span class="ml-1 ${isPos ? 'text-[#22c55e]' : 'text-[#ef4444]'}">
+                ${isPos ? '+' : ''}${c.change.toFixed(2)}
+              </span>
             </td>
-            <td class="py-3.5 px-4 font-mono text-zinc-300 text-xs sm:text-sm">${inst.tickSize}</td>
-            <td class="py-3.5 px-4 font-mono text-zinc-300 text-xs sm:text-sm">$${inst.tickValue.toFixed(2)}</td>
-            <td class="py-3.5 px-4 font-mono font-semibold text-white text-xs sm:text-sm">$${inst.pointValue.toFixed(2)}</td>
-            <td class="py-3.5 px-5 sm:px-6 text-right font-mono font-semibold text-xs sm:text-sm ${isActive ? 'text-white' : 'text-zinc-300'}">
-              ${formatUSD(oneContractRisk, 2)}
-            </td>
+            <td class="px-5 py-3 font-mono text-neutral-300">${c.tickSize}</td>
+            <td class="px-5 py-3 font-mono text-neutral-300">$${c.tickValue.toFixed(2)}</td>
+            <td class="px-5 py-3 font-mono font-semibold text-white">$${c.pointValue}</td>
           </tr>
         `;
       }).join('');
 
-      tbody.querySelectorAll('tr[data-symbol]').forEach(row => {
-        row.addEventListener('click', () => {
-          selectInstrument(row.dataset.symbol);
-        });
-      });
-
-      tbody.querySelectorAll('input[data-price-input]').forEach(input => {
-        input.addEventListener('change', (e) => {
-          const sym = e.target.dataset.priceInput;
-          const spec = INSTRUMENTS[sym];
-          const newPrice = parseFloat(e.target.value);
-          if (!isNaN(newPrice) && newPrice > 0) {
-            const oldPrice = state.marketData[sym].price;
-            const delta = parseFloat((newPrice - oldPrice).toFixed(spec.decimals));
-            state.marketData[sym].price = newPrice;
-            state.marketData[sym].change = parseFloat((state.marketData[sym].change + delta).toFixed(spec.decimals));
-            state.lastPriceUpdate = getFormattedTime();
-            saveState();
-            renderPricesTable(slValue, isPoints);
-            showToast(`Updated ${sym} price to $${newPrice.toFixed(spec.decimals)}`);
-          }
-        });
-      });
+      const now = new Date();
+      document.getElementById('lastUpdateText').textContent = `Last update: ${now.toTimeString().split(' ')[0]}`;
     }
 
-    function simulatePriceTickUpdate() {
-      const icon = document.getElementById('updatePricesIcon');
-      icon.classList.add('animate-spin');
+    window.selectInstrument = function(symbol) {
+      state.selectedSymbol = symbol;
+      document.getElementById('instrumentSelect').value = symbol;
+      renderPricesTable();
+      recalculate();
+    };
 
-      Object.values(INSTRUMENTS).forEach(inst => {
-        const mkt = state.marketData[inst.symbol];
-        // Realistic ±1 to ±12 tick micro movement snapped to instrument tickSize
-        const tickMove = (Math.floor(Math.random() * 25) - 12);
-        const priceDelta = tickMove * inst.tickSize;
-        mkt.price = Math.max(inst.tickSize, parseFloat((mkt.price + priceDelta).toFixed(inst.decimals)));
-        mkt.change = parseFloat((mkt.change + priceDelta).toFixed(inst.decimals));
-      });
-
-      state.lastPriceUpdate = getFormattedTime();
-      saveState();
-
-      const slValue = Math.max(0, parseFloat(state.stopLoss) || 0);
-      renderPricesTable(slValue, state.stopMode === 'points');
-
-      setTimeout(() => {
-        icon.classList.remove('animate-spin');
-        showToast('Updated contract reference prices');
-      }, 300);
-    }
-
-    function applyCollapseState() {
-      const wrapper = document.getElementById('pricesTableWrapper');
-      const chevron = document.getElementById('collapseChevronIcon');
-      if (state.pricesCollapsed) {
-        wrapper.classList.add('hidden');
-        chevron.classList.add('rotate-180');
-      } else {
-        wrapper.classList.remove('hidden');
-        chevron.classList.remove('rotate-180');
+    window.updateContractPrice = function(symbol, newVal) {
+      const parsed = parseFloat(newVal);
+      if (!isNaN(parsed) && parsed > 0) {
+        CONTRACTS[symbol].price = parsed;
+        renderPricesTable();
       }
-    }
+    };
 
-    // Fetch live USD -> ILS exchange rate from public open API with graceful fallback
-    async function fetchLiveExchangeRate(silent = false) {
-      const icon = document.getElementById('refreshRateIcon');
-      icon.classList.add('animate-spin');
-      try {
-        const res = await fetch('https://open.er-api.com/v6/latest/USD');
-        if (!res.ok) throw new Error('Network error');
-        const data = await res.json();
-        if (data && data.rates && data.rates.ILS) {
-          const liveRate = parseFloat(data.rates.ILS.toFixed(2));
-          state.exchangeRate = liveRate;
-          document.getElementById('exchangeRateInput').value = liveRate;
-          saveState();
-          updateShekelPanel();
-          if (!silent) showToast(`Updated USD/ILS rate: ₪${liveRate}`);
-        }
-      } catch (err) {
-        if (!silent) showToast('Using offline USD/ILS rate (₪' + state.exchangeRate + ')');
-      } finally {
-        setTimeout(() => icon.classList.remove('animate-spin'), 400);
-      }
-    }
-
-    // Initialize Event Listeners
-    function initEventListeners() {
-      // Instrument custom dropdown toggle
-      const dropdownBtn = document.getElementById('instrumentDropdownBtn');
-      const dropdownMenu = document.getElementById('instrumentDropdownMenu');
-
-      dropdownBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isHidden = dropdownMenu.classList.contains('hidden');
-        dropdownMenu.classList.toggle('hidden');
-        dropdownBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
-          dropdownMenu.classList.add('hidden');
-          dropdownBtn.setAttribute('aria-expanded', 'false');
-        }
-      });
-
-      // Risk amount input
-      const riskInput = document.getElementById('riskAmountInput');
-      riskInput.addEventListener('input', (e) => {
-        state.riskAmount = parseFloat(e.target.value) || 0;
-        saveState();
-        updateUI();
-      });
-
-      // Risk preset buttons
-      document.querySelectorAll('.risk-preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = parseFloat(btn.dataset.risk);
-          state.riskAmount = val;
-          riskInput.value = val;
-          saveState();
-          updateUI();
-        });
-      });
-
-      // Save custom default risk button
-      document.getElementById('saveDefaultRiskBtn').addEventListener('click', () => {
-        const currentRisk = Math.max(1, parseFloat(state.riskAmount) || 100);
-        state.defaultRiskAmount = currentRisk;
-        saveState();
-        updateUI();
-        showToast(`Saved $${formatCleanNumber(currentRisk)} as your default risk`);
-      });
-
-      // Stop loss input
-      const slInput = document.getElementById('stopLossInput');
-      slInput.addEventListener('input', (e) => {
-        state.stopLoss = parseFloat(e.target.value) || 0;
-        saveState();
-        updateUI();
-      });
-
-      // Stop loss mode toggles (points <-> ticks with smart conversion)
-      document.getElementById('modePointsBtn').addEventListener('click', () => {
-        if (state.stopMode === 'points') return;
-        const spec = INSTRUMENTS[state.instrument];
-        state.stopMode = 'points';
-        state.stopLoss = parseFloat((state.stopLoss / spec.ticksPerPoint).toFixed(2));
-        slInput.value = state.stopLoss;
-        saveState();
-        updateUI();
-      });
-
-      document.getElementById('modeTicksBtn').addEventListener('click', () => {
-        if (state.stopMode === 'ticks') return;
-        const spec = INSTRUMENTS[state.instrument];
-        state.stopMode = 'ticks';
-        state.stopLoss = Math.round(state.stopLoss * spec.ticksPerPoint);
-        slInput.value = state.stopLoss;
-        saveState();
-        updateUI();
-      });
-
-      // Copy formula button
-      document.getElementById('copyFormulaBtn').addEventListener('click', () => {
-        const text = document.getElementById('formulaReadout').textContent;
-        const tempInput = document.createElement('input');
-        tempInput.value = text;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(tempInput);
-        showToast('Formula copied: ' + text);
-      });
-
-      // Shekel converter inputs
-      const usdInput = document.getElementById('usdConvertInput');
-      usdInput.addEventListener('input', (e) => {
-        state.usdToConvert = parseFloat(e.target.value) || 0;
-        saveState();
-        updateShekelPanel();
-      });
-
-      const rateInput = document.getElementById('exchangeRateInput');
-      rateInput.addEventListener('input', (e) => {
-        state.exchangeRate = parseFloat(e.target.value) || 3.25;
-        saveState();
-        updateShekelPanel();
-      });
-
-      document.getElementById('refreshRateBtn').addEventListener('click', () => {
-        fetchLiveExchangeRate(false);
-      });
-
-      // Sync Actual Risk / Max Risk into Shekel Converter
-      document.getElementById('syncActualRiskBtn').addEventListener('click', () => {
-        const spec = INSTRUMENTS[state.instrument];
-        const unitVal = state.stopMode === 'points' ? spec.pointValue : spec.tickValue;
-        const riskPerContract = (parseFloat(state.stopLoss) || 0) * unitVal;
-        const wholeContracts = riskPerContract > 0 ? Math.floor((parseFloat(state.riskAmount) || 0) / riskPerContract) : 0;
-        const actualRisk = parseFloat((wholeContracts * riskPerContract).toFixed(2));
-        state.usdToConvert = actualRisk;
-        usdInput.value = actualRisk;
-        saveState();
-        updateShekelPanel();
-      });
-
-      document.getElementById('syncMaxRiskBtn').addEventListener('click', () => {
-        const maxRisk = parseFloat(state.riskAmount) || 0;
-        state.usdToConvert = maxRisk;
-        usdInput.value = maxRisk;
-        saveState();
-        updateShekelPanel();
-      });
-
-      // Bottom Current Prices table actions
-      document.getElementById('updatePricesBtn').addEventListener('click', () => {
-        simulatePriceTickUpdate();
-      });
-
-      const toggleCollapse = () => {
-        state.pricesCollapsed = !state.pricesCollapsed;
-        saveState();
-        applyCollapseState();
-      };
-      document.getElementById('togglePricesCollapseBtn').addEventListener('click', toggleCollapse);
-      document.getElementById('collapseChevronBtn').addEventListener('click', toggleCollapse);
-
-      // Reset defaults
-      document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
-        const savedDefaultRisk = state.defaultRiskAmount || 100;
-        state.instrument = 'MNQ1!';
-        state.riskAmount = savedDefaultRisk;
-        state.stopLoss = 20;
-        state.stopMode = 'points';
-        state.usdToConvert = 0;
-
-        document.getElementById('riskAmountInput').value = state.riskAmount;
-        document.getElementById('stopLossInput').value = state.stopLoss;
-        document.getElementById('usdConvertInput').value = '';
-        saveState();
-        updateUI();
-        showToast(`Reset to defaults ($${formatCleanNumber(savedDefaultRisk)} risk)`);
-      });
-    }
-
-    // Boot Application
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      document.getElementById('riskAmountInput').value = state.riskAmount;
-      document.getElementById('stopLossInput').value = state.stopLoss;
-      document.getElementById('exchangeRateInput').value = state.exchangeRate;
-      document.getElementById('usdConvertInput').value = state.usdToConvert || '';
-
-      initEventListeners();
-      updateUI();
-      fetchLiveExchangeRate(true);
+    // ==========================================
+    // 8. Event Listeners
+    // ==========================================
+    document.getElementById('instrumentSelect').addEventListener('change', (e) => {
+      selectInstrument(e.target.value);
     });
+
+    document.getElementById('riskAmountInput').addEventListener('input', (e) => {
+      state.tpt.syncRiskToBuffer = false;
+      document.getElementById('syncRiskToggle').checked = false;
+      state.riskAmount = parseFloat(e.target.value) || 0;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.querySelectorAll('.risk-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tpt.syncRiskToBuffer = false;
+        document.getElementById('syncRiskToggle').checked = false;
+        state.riskAmount = Number(btn.dataset.risk);
+        document.getElementById('riskAmountInput').value = state.riskAmount;
+        updateTptUI();
+        recalculate();
+      });
+    });
+
+    document.getElementById('stopLossInput').addEventListener('input', (e) => {
+      state.stopLoss = parseFloat(e.target.value) || 0;
+      recalculate();
+    });
+
+    document.getElementById('unitPointsBtn').addEventListener('click', () => {
+      if (state.stopUnit === 'points') return;
+      const tickSize = CONTRACTS[state.selectedSymbol].tickSize;
+      state.stopLoss = Number((state.stopLoss * tickSize).toFixed(2));
+      state.stopUnit = 'points';
+      document.getElementById('stopLossInput').value = state.stopLoss;
+      document.getElementById('stopLossLabel').textContent = 'Stop loss (points)';
+      document.getElementById('unitPointsBtn').className = 'rounded bg-[#383838] px-2 py-0.5 font-medium text-white';
+      document.getElementById('unitTicksBtn').className = 'rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+      recalculate();
+    });
+
+    document.getElementById('unitTicksBtn').addEventListener('click', () => {
+      if (state.stopUnit === 'ticks') return;
+      const tickSize = CONTRACTS[state.selectedSymbol].tickSize;
+      state.stopLoss = Math.round(state.stopLoss / tickSize);
+      state.stopUnit = 'ticks';
+      document.getElementById('stopLossInput').value = state.stopLoss;
+      document.getElementById('stopLossLabel').textContent = 'Stop loss (ticks)';
+      document.getElementById('unitTicksBtn').className = 'rounded bg-[#383838] px-2 py-0.5 font-medium text-white';
+      document.getElementById('unitPointsBtn').className = 'rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+      recalculate();
+    });
+
+    document.getElementById('usdConvertInput').addEventListener('input', (e) => {
+      state.usdToConvert = parseFloat(e.target.value) || 0;
+      recalculate();
+    });
+
+    document.getElementById('editRateBtn').addEventListener('click', () => {
+      const custom = prompt('Enter custom USD to ILS (₪) exchange rate:', state.ilsRate);
+      if (custom !== null) {
+        const parsed = parseFloat(custom);
+        if (!isNaN(parsed) && parsed > 0) {
+          state.ilsRate = parsed;
+          localStorage.setItem('customIlsRate', parsed);
+          recalculate();
+        }
+      }
+    });
+
+    document.getElementById('saveDefaultRiskBtn').addEventListener('click', () => {
+      localStorage.setItem('defaultRiskAmount', state.riskAmount);
+      document.getElementById('savedRiskLabel').textContent = state.riskAmount;
+    });
+
+    document.getElementById('copyFormulaBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('formulaDisplay').textContent);
+      const btn = document.getElementById('copyFormulaBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+
+    // TPT Panel Controls
+    document.getElementById('toggleTptBtn').addEventListener('click', () => {
+      document.getElementById('tptPanel').classList.toggle('hidden');
+    });
+
+    document.getElementById('tptTierSelect').addEventListener('change', (e) => {
+      const newTier = Number(e.target.value);
+      state.tpt.tier = newTier;
+      state.tpt.balance = newTier;
+      state.tpt.highWaterMark = newTier;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('tptModeSelect').addEventListener('change', (e) => {
+      state.tpt.mode = e.target.value;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('tptBalanceInput').addEventListener('input', (e) => {
+      state.tpt.balance = parseFloat(e.target.value) || 0;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('syncRiskToggle').addEventListener('change', (e) => {
+      state.tpt.syncRiskToBuffer = e.target.checked;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('bufferRiskPctInput').addEventListener('input', (e) => {
+      state.tpt.bufferRiskPct = Math.min(100, Math.max(1, parseFloat(e.target.value) || 10));
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('addPnlBtn').addEventListener('click', () => {
+      const pnlInput = document.getElementById('manualPnlInput');
+      const pnl = parseFloat(pnlInput.value);
+      if (!isNaN(pnl)) {
+        state.tpt.balance = Number((state.tpt.balance + pnl).toFixed(2));
+        pnlInput.value = '';
+        updateTptUI();
+        recalculate();
+      }
+    });
+
+    document.getElementById('resetTptBtn').addEventListener('click', () => {
+      state.tpt.balance = Number(state.tpt.tier);
+      state.tpt.highWaterMark = Number(state.tpt.tier);
+      updateTptUI();
+      recalculate();
+    });
+
+    // CSV File Upload Handler
+    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const result = parseTradovateCsv(evt.target.result);
+        const banner = document.getElementById('csvStatusBanner');
+        const textEl = document.getElementById('csvStatusText');
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+
+        if (!result || result.error) {
+          banner.className = 'mt-3 flex items-center justify-between rounded-lg border border-[#ef4444]/30 bg-[#ef4444]/10 px-3 py-2 text-xs text-neutral-200';
+          textEl.textContent = result?.error || 'Failed to parse CSV.';
+          return;
+        }
+
+        state.tpt.balance = Number((state.tpt.balance + result.totalPnl).toFixed(2));
+        banner.className = 'mt-3 flex items-center justify-between rounded-lg border border-[#22c55e]/30 bg-[#22c55e]/10 px-3 py-2 text-xs text-neutral-200';
+        const sign = result.totalPnl >= 0 ? '+' : '';
+        textEl.textContent = `Imported ${result.tradeCount} trades (${sign}$${result.totalPnl.toFixed(2)} net P&L). New balance: $${state.tpt.balance.toLocaleString()}.`;
+
+        updateTptUI();
+        recalculate();
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('dismissCsvBanner').addEventListener('click', () => {
+      document.getElementById('csvStatusBanner').classList.add('hidden');
+    });
+
+    // Table Collapse & Refresh
+    document.getElementById('toggleTableBtn').addEventListener('click', () => {
+      document.getElementById('pricesTableWrapper').classList.toggle('hidden');
+    });
+
+    document.getElementById('updatePricesBtn').addEventListener('click', () => {
+      Object.values(CONTRACTS).forEach(c => {
+        const jitter = (Math.random() - 0.5) * c.tickSize * 8;
+        c.price = Number((c.price + jitter).toFixed(2));
+        c.change = Number((c.change + jitter).toFixed(2));
+      });
+      renderPricesTable();
+    });
+
+    // ==========================================
+    // 9. Initialization
+    // ==========================================
+    document.getElementById('savedRiskLabel').textContent = state.defaultRiskAmount;
+    document.getElementById('riskAmountInput').value = state.riskAmount;
+    updateTptUI();
+    renderPricesTable();
+    recalculate();
+    fetchLiveIlsRate();
   </script>
 </body>
 </html>
