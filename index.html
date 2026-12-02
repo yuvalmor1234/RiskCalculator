@@ -16,17 +16,6 @@
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            bgBase: '#121212',
-            bgCard: '#1b1b1b',
-            bgInput: '#262626',
-            bgHover: '#2e2e2e',
-            borderSubtle: '#2c2c2c',
-            accentOrange: '#d96b43',
-            accentAmber: '#e08b49',
-            accentGreen: '#22c55e',
-            accentRed: '#ef4444',
           }
         }
       }
@@ -101,7 +90,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <!-- CSV Upload Trigger -->
           <label for="csvFileInput" class="cursor-pointer rounded-md border border-[#383838] bg-[#262626] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-[#d96b43] hover:text-white">
             ↑ Import Tradovate CSV
           </label>
@@ -186,7 +174,7 @@
 
       </div>
 
-      <!-- CSV Import Status Banner (hidden until CSV uploaded) -->
+      <!-- CSV Import Status Banner -->
       <div id="csvStatusBanner" class="mt-3 hidden items-center justify-between rounded-lg border border-[#22c55e]/30 bg-[#22c55e]/10 px-3 py-2 text-xs text-neutral-200">
         <span id="csvStatusText">Imported CSV trades successfully.</span>
         <button id="dismissCsvBanner" class="text-neutral-400 hover:text-white">✕</button>
@@ -197,4 +185,713 @@
     <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
 
       <!-- Column 1: Position Size Inputs (4 cols) -->
-      <div class="
+      <div class="flex flex-col justify-between rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5 lg:col-span-4">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Position size</h2>
+            <span id="autoSyncBadge" class="rounded bg-[#d96b43]/20 px-2 py-0.5 font-mono text-[10px] font-medium text-[#e08b49]">50% DAILY SYNCED</span>
+          </div>
+
+          <!-- Instrument Selector -->
+          <div>
+            <label class="mb-1.5 block text-xs text-neutral-400">Instrument</label>
+            <div class="relative">
+              <select id="instrumentSelect" class="w-full appearance-none rounded-lg border border-[#333] bg-[#262626] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none">
+                <option value="MNQ1!">MNQ1! — Micro E-mini Nasdaq-100 ($2/pt)</option>
+                <option value="MES1!">MES1! — Micro E-mini S&P 500 ($5/pt)</option>
+                <option value="MGC1!">MGC1! — Micro Gold ($10/pt)</option>
+                <option value="MCL1!">MCL1! — Micro WTI Crude Oil ($100/pt)</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-neutral-400">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
+              </div>
+            </div>
+            <div class="mt-1.5 flex items-center gap-2 text-xs text-neutral-400">
+              <span id="selectedSymbolBadge" class="rounded bg-[#d96b43]/15 px-1.5 py-0.5 font-mono font-semibold text-[#d96b43]">MNQ1!</span>
+              <span id="selectedInstrumentDesc">Micro E-mini Nasdaq-100</span>
+            </div>
+          </div>
+
+          <!-- Risk Amount & Stop Loss Grid -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1.5 block text-xs text-neutral-400">How much to risk?</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-neutral-400">$</span>
+                <input id="riskAmountInput" type="number" min="1" step="any" value="100" class="w-full rounded-lg border border-[#333] bg-[#262626] py-2 pl-7 pr-3 font-mono text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none" />
+              </div>
+              <div class="mt-2 grid grid-cols-4 gap-1.5">
+                <button type="button" data-risk="50" class="risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]">$50</button>
+                <button type="button" data-risk="100" class="risk-preset rounded border border-[#d96b43] bg-[#d96b43]/15 py-1 font-mono text-xs font-semibold text-white transition">$100</button>
+                <button type="button" data-risk="200" class="risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]">$200</button>
+                <button type="button" data-risk="500" class="risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]">$500</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label id="stopLossLabel" class="text-xs text-neutral-400">Stop loss (points)</label>
+                <div class="inline-flex rounded-md border border-[#333] bg-[#222] p-0.5 text-[11px]">
+                  <button type="button" id="unitPointsBtn" class="rounded bg-[#383838] px-2 py-0.5 font-medium text-white">points</button>
+                  <button type="button" id="unitTicksBtn" class="rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">ticks</button>
+                </div>
+              </div>
+              <input id="stopLossInput" type="number" min="0.01" step="any" value="20" class="w-full rounded-lg border border-[#333] bg-[#262626] px-3 py-2 font-mono text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none" />
+              <div class="mt-2 flex items-center justify-between text-xs text-neutral-400">
+                <span>Point value: <strong id="pointValueDisplay" class="font-mono text-neutral-200">$2</strong></span>
+                <span id="convertedStopDisplay" class="font-mono text-[11px] text-neutral-500">80 ticks</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 border-t border-[#262626] pt-3 text-xs text-neutral-500">
+          Tick size: <span id="tickSizeDisplay" class="font-mono text-neutral-300">0.25</span> ·
+          Tick value: <span id="tickValueDisplay" class="font-mono text-neutral-300">$0.50</span>
+        </div>
+      </div>
+
+      <!-- Column 2: Contract Output & Visual Risk Bars (5 cols) -->
+      <div class="flex flex-col justify-between rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5 lg:col-span-5">
+        <div>
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs text-neutral-400">Contracts</span>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="exactContractsSub" class="font-mono text-lg text-neutral-400">2.5</span>
+                <span id="recommendedContractsMain" class="font-mono text-5xl font-bold tracking-tight text-white">2</span>
+              </div>
+              <p class="mt-1 text-xs text-neutral-400"><span id="contractsSymbolName">MNQ1!</span> contracts</p>
+            </div>
+
+            <div class="text-right">
+              <span class="text-xs text-neutral-400">Actual risk</span>
+              <div class="mt-1 font-mono text-sm">
+                <strong id="actualRiskDisplay" class="text-base text-white">$80.00</strong>
+                <span class="text-neutral-400">of $<span id="requestedRiskDisplay">100</span> requested</span>
+              </div>
+              <div id="tptRuleCheck" class="mt-1.5 inline-flex items-center gap-1 rounded bg-[#22c55e]/10 px-2 py-0.5 font-mono text-[11px] text-[#22c55e]">
+                ✓ Within TPT limit
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#262626]">
+            <div id="actualRiskProgressBar" class="h-full rounded-full bg-[#d96b43] transition-all duration-200" style="width: 80%;"></div>
+          </div>
+
+          <div class="mt-5">
+            <div class="mb-2.5 flex items-center justify-between text-xs text-neutral-400">
+              <span>Risk by number of contracts · vertical line is your max risk</span>
+            </div>
+            <div id="contractBarsContainer" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div class="mt-5 flex items-center justify-between rounded-lg border border-[#282828] bg-[#151515] px-3.5 py-2.5 font-mono text-xs text-neutral-300">
+          <span id="formulaDisplay">$100 / (20 × $2) = 2.50</span>
+          <button id="copyFormulaBtn" class="text-[11px] text-neutral-400 transition hover:text-white">Copy</button>
+        </div>
+      </div>
+
+      <!-- Column 3: Convert to Shekels (3 cols) -->
+      <div class="flex flex-col justify-between rounded-xl border border-[#2a2a2a] bg-[#1b1b1b] p-5 lg:col-span-3">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Convert to shekels</h2>
+            <button id="editRateBtn" class="flex items-center gap-1.5 rounded-full border border-[#333] bg-[#242424] px-2.5 py-1 font-mono text-xs text-neutral-200 transition hover:border-[#d96b43]" title="Click to set custom USD/ILS rate">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#22c55e]"></span>
+              <span>₪<span id="ilsRateDisplay">3.25</span></span>
+            </button>
+          </div>
+
+          <div>
+            <label class="mb-1.5 block text-xs text-neutral-400">Amount in dollars</label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-neutral-400">$</span>
+              <input id="usdConvertInput" type="number" min="0" step="any" placeholder="0" class="w-full rounded-lg border border-[#333] bg-[#262626] py-2 pl-7 pr-3 font-mono text-sm font-semibold text-white focus:border-[#d96b43] focus:outline-none" />
+            </div>
+            <div class="mt-2 flex gap-1.5">
+              <button type="button" id="syncActualRiskIlsBtn" class="flex-1 rounded border border-[#333] bg-[#222] py-1 text-[11px] text-neutral-300 transition hover:bg-[#2c2c2c] hover:text-white">Actual risk</button>
+              <button type="button" id="syncMaxRiskIlsBtn" class="flex-1 rounded border border-[#333] bg-[#222] py-1 text-[11px] text-neutral-300 transition hover:bg-[#2c2c2c] hover:text-white">Max risk</button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-[#282828] bg-[#151515] p-3.5 text-center">
+            <span class="block text-[11px] text-neutral-500">Result</span>
+            <div id="ilsResultDisplay" class="mt-1 font-mono text-xl font-bold text-white">Enter an amount</div>
+          </div>
+
+          <div>
+            <span class="mb-2 block text-xs text-neutral-400">Quick conversions</span>
+            <div id="quickIlsGrid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-[11px] leading-relaxed text-neutral-500">
+          Use before entering a trade to check your potential profit or loss in shekels.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- Collapsible Current Prices & Contract Specs Table -->
+    <section class="rounded-xl border border-[#2a2a2a] bg-[#1b1b1b]">
+      <div class="flex items-center justify-between px-5 py-3.5">
+        <button id="toggleTableBtn" class="flex items-center gap-2 text-left">
+          <span class="text-sm font-semibold text-white">Current prices</span>
+          <span class="text-xs text-neutral-400">4 contracts · click a row to pick it</span>
+        </button>
+
+        <div class="flex items-center gap-3">
+          <span id="lastUpdateText" class="hidden text-xs text-neutral-500 sm:inline">Last update: --:--:--</span>
+          <button id="updatePricesBtn" class="rounded-md border border-[#333] bg-[#242424] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:bg-[#2e2e2e]">
+            ↻ Update prices
+          </button>
+        </div>
+      </div>
+
+      <div id="pricesTableWrapper" class="overflow-x-auto border-t border-[#262626]">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-[#262626] bg-[#161616] text-neutral-400">
+            <tr>
+              <th class="px-5 py-2.5 font-medium">Instrument</th>
+              <th class="px-5 py-2.5 font-medium">Name</th>
+              <th class="px-5 py-2.5 font-medium">Current price (editable)</th>
+              <th class="px-5 py-2.5 font-medium">Tick size</th>
+              <th class="px-5 py-2.5 font-medium">Tick value</th>
+              <th class="px-5 py-2.5 font-medium">Point value</th>
+            </tr>
+          </thead>
+          <tbody id="instrumentsTableBody" class="divide-y divide-[#242424]"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const CONTRACTS = {
+      'MNQ1!': { symbol: 'MNQ1!', name: 'Micro E-mini Nasdaq-100', tickSize: 0.25, tickValue: 0.50, pointValue: 2.00, price: 25420.50, change: 142.25 },
+      'MES1!': { symbol: 'MES1!', name: 'Micro E-mini S&P 500', tickSize: 0.25, tickValue: 1.25, pointValue: 5.00, price: 6045.75, change: 24.50 },
+      'MGC1!': { symbol: 'MGC1!', name: 'Micro Gold', tickSize: 0.10, tickValue: 1.00, pointValue: 10.00, price: 2685.40, change: -11.20 },
+      'MCL1!': { symbol: 'MCL1!', name: 'Micro WTI Crude Oil', tickSize: 0.01, tickValue: 1.00, pointValue: 100.00, price: 68.85, change: 0.64 }
+    };
+
+    const TPT_TIERS = {
+      25000:  { maxDrawdown: 1500, maxContracts: 3 },
+      50000:  { maxDrawdown: 2000, maxContracts: 6 },
+      75000:  { maxDrawdown: 2500, maxContracts: 9 },
+      100000: { maxDrawdown: 3000, maxContracts: 12 },
+      150000: { maxDrawdown: 4500, maxContracts: 15 }
+    };
+
+    const savedTpt = JSON.parse(localStorage.getItem('tptAccountState'));
+
+    let state = {
+      selectedSymbol: 'MNQ1!',
+      riskAmount: Number(localStorage.getItem('defaultRiskAmount')) || 100,
+      defaultRiskAmount: Number(localStorage.getItem('defaultRiskAmount')) || 100,
+      stopLoss: 20,
+      stopUnit: 'points',
+      ilsRate: Number(localStorage.getItem('customIlsRate')) || 3.25,
+      usdToConvert: 0,
+      tpt: {
+        tier: savedTpt?.tier ?? 50000,
+        mode: savedTpt?.mode ?? 'TEST',
+        balance: savedTpt?.balance ?? 50000,
+        highWaterMark: savedTpt?.highWaterMark ?? 50000,
+        daysRemaining: savedTpt?.daysRemaining ?? 10,
+        syncRiskToDaily: savedTpt?.syncRiskToDaily ?? true
+      }
+    };
+
+    function saveTptState() {
+      localStorage.setItem('tptAccountState', JSON.stringify(state.tpt));
+    }
+
+    function getTptMetrics() {
+      const tierSpec = TPT_TIERS[state.tpt.tier];
+      const startBal = Number(state.tpt.tier);
+      const currentBal = Number(state.tpt.balance);
+      const daysRemaining = Math.max(1, Math.floor(Number(state.tpt.daysRemaining) || 1));
+
+      if (currentBal > state.tpt.highWaterMark) {
+        state.tpt.highWaterMark = currentBal;
+      }
+
+      // Floor starts at (startBal - maxDrawdown) and trails up to startBal as highWaterMark grows
+      const rawFloor = state.tpt.highWaterMark - tierSpec.maxDrawdown;
+      const liqFloor = Math.min(startBal, rawFloor);
+      const remainingBuffer = Math.max(0, currentBal - liqFloor);
+      const bufferPct = Math.min(100, (remainingBuffer / tierSpec.maxDrawdown) * 100);
+
+      const dailyRisk = remainingBuffer / daysRemaining;
+      const tradeRisk50Pct = dailyRisk * 0.5;
+
+      return {
+        tierSpec,
+        startBal,
+        currentBal,
+        highWaterMark: state.tpt.highWaterMark,
+        liqFloor,
+        remainingBuffer,
+        bufferPct,
+        daysRemaining,
+        dailyRisk,
+        tradeRisk50Pct
+      };
+    }
+
+    function updateTptUI() {
+      const m = getTptMetrics();
+      saveTptState();
+
+      document.getElementById('tptTierSelect').value = state.tpt.tier;
+      document.getElementById('tptModeSelect').value = state.tpt.mode;
+      document.getElementById('tptBalanceInput').value = m.currentBal;
+      document.getElementById('tptDaysLeftInput').value = m.daysRemaining;
+      document.getElementById('tptPhaseBadge').textContent = state.tpt.mode === 'TEST' ? 'TEST (EOD)' : 'PRO (INTRADAY)';
+
+      document.getElementById('tptRemainingBuffer').textContent = `$${m.remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('tptRemainingBuffer').className = `font-mono font-semibold ${m.bufferPct > 35 ? 'text-[#22c55e]' : m.bufferPct > 15 ? 'text-[#e08b49]' : 'text-[#ef4444]'}`;
+
+      const bar = document.getElementById('tptBufferBar');
+      bar.style.width = `${m.bufferPct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${m.bufferPct > 35 ? 'bg-[#22c55e]' : m.bufferPct > 15 ? 'bg-[#e08b49]' : 'bg-[#ef4444]'}`;
+
+      document.getElementById('tptDailyRiskDisplay').textContent = `$${m.dailyRisk.toFixed(2)}`;
+      document.getElementById('tptHalfDailyDisplay').textContent = `$${m.tradeRisk50Pct.toFixed(2)}`;
+      document.getElementById('tptMaxContracts').textContent = m.tierSpec.maxContracts;
+      document.getElementById('tptLiqFloorBadge').textContent = `Floor: $${m.liqFloor.toLocaleString('en-US')}`;
+
+      document.getElementById('headerTptSummary').textContent =
+        `TPT $${state.tpt.tier / 1000}K · $${Math.round(m.remainingBuffer).toLocaleString()} Buffer · ${m.daysRemaining}d`;
+
+      document.getElementById('syncRiskToggle').checked = state.tpt.syncRiskToDaily;
+
+      const autoBadge = document.getElementById('autoSyncBadge');
+      const riskInput = document.getElementById('riskAmountInput');
+
+      if (state.tpt.syncRiskToDaily) {
+        const dynamicTradeRisk = Number(m.tradeRisk50Pct.toFixed(2));
+        state.riskAmount = dynamicTradeRisk;
+        riskInput.value = dynamicTradeRisk;
+        autoBadge.classList.remove('hidden');
+      } else {
+        autoBadge.classList.add('hidden');
+      }
+    }
+
+    function parseTradovateCsv(csvText) {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return null;
+
+      const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+      const pnlColIdx = headers.findIndex(h =>
+        h === 'pnl' || h === 'p&l' || h === 'profit' || h === 'net profit' || h === 'gross p&l'
+      );
+
+      if (pnlColIdx === -1) {
+        return { error: 'Could not find a P&L column. Export the "Performance" or "Trades" CSV from Tradovate.' };
+      }
+
+      let totalPnl = 0;
+      let tradeCount = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+        if (!cols || cols.length <= pnlColIdx) continue;
+
+        let rawVal = cols[pnlColIdx].replace(/[",\$]/g, '').trim();
+        if (rawVal.startsWith('(') && rawVal.endsWith(')')) {
+          rawVal = '-' + rawVal.slice(1, -1);
+        }
+
+        const val = parseFloat(rawVal);
+        if (!isNaN(val)) {
+          totalPnl += val;
+          tradeCount++;
+        }
+      }
+
+      return { totalPnl, tradeCount };
+    }
+
+    function recalculate() {
+      const contract = CONTRACTS[state.selectedSymbol];
+      const tptMetrics = getTptMetrics();
+
+      const risk = Math.max(0, Number(state.riskAmount) || 0);
+      const stopVal = Math.max(0.0001, Number(state.stopLoss) || 0);
+
+      const stopInPoints = state.stopUnit === 'points'
+        ? stopVal
+        : stopVal * contract.tickSize;
+
+      const riskPerContract = stopInPoints * contract.pointValue;
+      const exactContracts = riskPerContract > 0 ? risk / riskPerContract : 0;
+      const wholeContracts = Math.floor(exactContracts);
+      const actualRisk = wholeContracts * riskPerContract;
+
+      document.getElementById('selectedSymbolBadge').textContent = contract.symbol;
+      document.getElementById('selectedInstrumentDesc').textContent = contract.name;
+      document.getElementById('pointValueDisplay').textContent = `$${contract.pointValue}`;
+      document.getElementById('tickSizeDisplay').textContent = contract.tickSize;
+      document.getElementById('tickValueDisplay').textContent = `$${contract.tickValue.toFixed(2)}`;
+
+      if (state.stopUnit === 'points') {
+        const ticks = Math.round(stopVal / contract.tickSize);
+        document.getElementById('convertedStopDisplay').textContent = `${ticks} ticks`;
+      } else {
+        const pts = (stopVal * contract.tickSize).toFixed(2);
+        document.getElementById('convertedStopDisplay').textContent = `${pts} pts`;
+      }
+
+      document.querySelectorAll('.risk-preset').forEach(btn => {
+        const presetVal = Number(btn.dataset.risk);
+        if (presetVal === risk) {
+          btn.className = 'risk-preset rounded border border-[#d96b43] bg-[#d96b43]/15 py-1 font-mono text-xs font-semibold text-white transition';
+        } else {
+          btn.className = 'risk-preset rounded border border-[#333] bg-[#222] py-1 font-mono text-xs text-neutral-300 transition hover:bg-[#2e2e2e]';
+        }
+      });
+
+      document.getElementById('exactContractsSub').textContent = exactContracts.toFixed(2).replace(/\.00$/, '');
+      document.getElementById('recommendedContractsMain').textContent = wholeContracts;
+      document.getElementById('contractsSymbolName').textContent = contract.symbol;
+      document.getElementById('actualRiskDisplay').textContent = `$${actualRisk.toFixed(2)}`;
+      document.getElementById('requestedRiskDisplay').textContent = risk;
+
+      const pctOfMax = risk > 0 ? Math.min(100, (actualRisk / risk) * 100) : 0;
+      document.getElementById('actualRiskProgressBar').style.width = `${pctOfMax}%`;
+
+      const ruleBadge = document.getElementById('tptRuleCheck');
+      if (wholeContracts > tptMetrics.tierSpec.maxContracts) {
+        ruleBadge.className = 'mt-1.5 inline-flex items-center gap-1 rounded bg-[#ef4444]/15 px-2 py-0.5 font-mono text-[11px] text-[#ef4444]';
+        ruleBadge.textContent = `⚠ Exceeds ${tptMetrics.tierSpec.maxContracts} ct limit`;
+      } else if (actualRisk > tptMetrics.dailyRisk) {
+        ruleBadge.className = 'mt-1.5 inline-flex items-center gap-1 rounded bg-[#ef4444]/15 px-2 py-0.5 font-mono text-[11px] text-[#ef4444]';
+        ruleBadge.textContent = `⚠ Exceeds $${tptMetrics.dailyRisk.toFixed(0)} daily risk`;
+      } else {
+        ruleBadge.className = 'mt-1.5 inline-flex items-center gap-1 rounded bg-[#22c55e]/10 px-2 py-0.5 font-mono text-[11px] text-[#22c55e]';
+        ruleBadge.textContent = '✓ Within TPT limit';
+      }
+
+      document.getElementById('formulaDisplay').textContent =
+        `$${risk} / (${stopInPoints} × $${contract.pointValue}) = ${exactContracts.toFixed(2)}`;
+
+      renderContractBars(risk, riskPerContract, wholeContracts);
+      updateShekelConverter(actualRisk, risk);
+    }
+
+    function renderContractBars(maxRisk, riskPerContract, recommendedCount) {
+      const container = document.getElementById('contractBarsContainer');
+      const maxRows = Math.max(4, recommendedCount + 2);
+      const scaleCeiling = Math.max(maxRisk * 1.35, maxRows * riskPerContract, 1);
+      const markerPct = Math.min(96, (maxRisk / scaleCeiling) * 100);
+
+      let html = '';
+      for (let i = 1; i <= maxRows; i++) {
+        const rowRisk = i * riskPerContract;
+        const barPct = Math.min(100, (rowRisk / scaleCeiling) * 100);
+        const isOver = rowRisk > maxRisk;
+        const isSelected = i === recommendedCount;
+        const barColor = isOver ? 'bg-[#ef4444]' : 'bg-[#d96b43]';
+
+        html += `
+          <div class="grid grid-cols-12 items-center gap-2 text-xs">
+            <span class="col-span-3 font-mono ${isSelected ? 'font-semibold text-white' : 'text-neutral-400'}">
+              ${i} contract${i > 1 ? 's' : ''}
+            </span>
+            <div class="relative col-span-6 h-2.5 rounded-full bg-[#262626]">
+              <div class="h-full rounded-full ${barColor} transition-all duration-200" style="width: ${barPct}%;"></div>
+              <div class="absolute -top-1 bottom-[-4px] w-[2px] bg-white/80" style="left: ${markerPct}%;"></div>
+            </div>
+            <span class="col-span-3 text-right font-mono ${isOver ? 'text-[#ef4444]' : isSelected ? 'font-semibold text-white' : 'text-neutral-300'}">
+              $${rowRisk.toFixed(2)}
+            </span>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function updateShekelConverter(actualRisk, maxRisk) {
+      document.getElementById('ilsRateDisplay').textContent = state.ilsRate.toFixed(2);
+      const usdVal = Number(state.usdToConvert);
+      const resEl = document.getElementById('ilsResultDisplay');
+
+      if (usdVal > 0) {
+        const ils = usdVal * state.ilsRate;
+        resEl.textContent = `₪${ils.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        resEl.className = 'mt-1 font-mono text-2xl font-bold text-[#22c55e]';
+      } else {
+        resEl.textContent = 'Enter an amount';
+        resEl.className = 'mt-1 font-mono text-base font-medium text-neutral-400';
+      }
+
+      const presets = [100, 500, 1000, 5000];
+      document.getElementById('quickIlsGrid').innerHTML = presets.map(amt => `
+        <button type="button" onclick="setUsdConvert(${amt})" class="flex items-center justify-between rounded-lg border border-[#2c2c2c] bg-[#161616] px-2.5 py-2 font-mono text-xs transition hover:border-[#d96b43]">
+          <span class="text-white font-semibold">$${amt.toLocaleString()}</span>
+          <span class="text-neutral-400">₪${Math.round(amt * state.ilsRate).toLocaleString()}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('syncActualRiskIlsBtn').onclick = () => setUsdConvert(Number(actualRisk.toFixed(2)));
+      document.getElementById('syncMaxRiskIlsBtn').onclick = () => setUsdConvert(maxRisk);
+    }
+
+    window.setUsdConvert = function(val) {
+      state.usdToConvert = val;
+      document.getElementById('usdConvertInput').value = val;
+      recalculate();
+    };
+
+    async function fetchLiveIlsRate() {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        const data = await res.json();
+        if (data && data.rates && data.rates.ILS && !localStorage.getItem('customIlsRate')) {
+          state.ilsRate = Number(data.rates.ILS.toFixed(2));
+          recalculate();
+        }
+      } catch (e) {}
+    }
+
+    function renderPricesTable() {
+      const tbody = document.getElementById('instrumentsTableBody');
+      tbody.innerHTML = Object.values(CONTRACTS).map(c => {
+        const isSelected = c.symbol === state.selectedSymbol;
+        const isPos = c.change >= 0;
+        return `
+          <tr onclick="selectInstrument('${c.symbol}')" class="cursor-pointer transition ${isSelected ? 'bg-[#d96b43]/15 border-l-2 border-l-[#d96b43]' : 'hover:bg-[#222]'}">
+            <td class="px-5 py-3 font-mono font-semibold text-white">
+              <span class="rounded bg-[#282828] px-2 py-0.5">${c.symbol}</span>
+            </td>
+            <td class="px-5 py-3 text-neutral-300">${c.name}</td>
+            <td class="px-5 py-3 font-mono" onclick="event.stopPropagation()">
+              <input type="number" step="any" value="${c.price.toFixed(2)}"
+                onchange="updateContractPrice('${c.symbol}', this.value)"
+                class="w-28 rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-white hover:border-[#383838] focus:border-[#d96b43] focus:bg-[#262626] focus:outline-none" />
+              <span class="ml-1 ${isPos ? 'text-[#22c55e]' : 'text-[#ef4444]'}">
+                ${isPos ? '+' : ''}${c.change.toFixed(2)}
+              </span>
+            </td>
+            <td class="px-5 py-3 font-mono text-neutral-300">${c.tickSize}</td>
+            <td class="px-5 py-3 font-mono text-neutral-300">$${c.tickValue.toFixed(2)}</td>
+            <td class="px-5 py-3 font-mono font-semibold text-white">$${c.pointValue}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const now = new Date();
+      document.getElementById('lastUpdateText').textContent = `Last update: ${now.toTimeString().split(' ')[0]}`;
+    }
+
+    window.selectInstrument = function(symbol) {
+      state.selectedSymbol = symbol;
+      document.getElementById('instrumentSelect').value = symbol;
+      renderPricesTable();
+      recalculate();
+    };
+
+    window.updateContractPrice = function(symbol, newVal) {
+      const parsed = parseFloat(newVal);
+      if (!isNaN(parsed) && parsed > 0) {
+        CONTRACTS[symbol].price = parsed;
+        renderPricesTable();
+      }
+    };
+
+    document.getElementById('instrumentSelect').addEventListener('change', (e) => selectInstrument(e.target.value));
+
+    document.getElementById('riskAmountInput').addEventListener('input', (e) => {
+      state.tpt.syncRiskToDaily = false;
+      document.getElementById('syncRiskToggle').checked = false;
+      state.riskAmount = parseFloat(e.target.value) || 0;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.querySelectorAll('.risk-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tpt.syncRiskToDaily = false;
+        document.getElementById('syncRiskToggle').checked = false;
+        state.riskAmount = Number(btn.dataset.risk);
+        document.getElementById('riskAmountInput').value = state.riskAmount;
+        updateTptUI();
+        recalculate();
+      });
+    });
+
+    document.getElementById('stopLossInput').addEventListener('input', (e) => {
+      state.stopLoss = parseFloat(e.target.value) || 0;
+      recalculate();
+    });
+
+    document.getElementById('unitPointsBtn').addEventListener('click', () => {
+      if (state.stopUnit === 'points') return;
+      const tickSize = CONTRACTS[state.selectedSymbol].tickSize;
+      state.stopLoss = Number((state.stopLoss * tickSize).toFixed(2));
+      state.stopUnit = 'points';
+      document.getElementById('stopLossInput').value = state.stopLoss;
+      document.getElementById('stopLossLabel').textContent = 'Stop loss (points)';
+      document.getElementById('unitPointsBtn').className = 'rounded bg-[#383838] px-2 py-0.5 font-medium text-white';
+      document.getElementById('unitTicksBtn').className = 'rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+      recalculate();
+    });
+
+    document.getElementById('unitTicksBtn').addEventListener('click', () => {
+      if (state.stopUnit === 'ticks') return;
+      const tickSize = CONTRACTS[state.selectedSymbol].tickSize;
+      state.stopLoss = Math.round(state.stopLoss / tickSize);
+      state.stopUnit = 'ticks';
+      document.getElementById('stopLossInput').value = state.stopLoss;
+      document.getElementById('stopLossLabel').textContent = 'Stop loss (ticks)';
+      document.getElementById('unitTicksBtn').className = 'rounded bg-[#383838] px-2 py-0.5 font-medium text-white';
+      document.getElementById('unitPointsBtn').className = 'rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+      recalculate();
+    });
+
+    document.getElementById('usdConvertInput').addEventListener('input', (e) => {
+      state.usdToConvert = parseFloat(e.target.value) || 0;
+      recalculate();
+    });
+
+    document.getElementById('editRateBtn').addEventListener('click', () => {
+      const custom = prompt('Enter custom USD to ILS (₪) exchange rate:', state.ilsRate);
+      if (custom !== null) {
+        const parsed = parseFloat(custom);
+        if (!isNaN(parsed) && parsed > 0) {
+          state.ilsRate = parsed;
+          localStorage.setItem('customIlsRate', parsed);
+          recalculate();
+        }
+      }
+    });
+
+    document.getElementById('saveDefaultRiskBtn').addEventListener('click', () => {
+      localStorage.setItem('defaultRiskAmount', state.riskAmount);
+      document.getElementById('savedRiskLabel').textContent = state.riskAmount;
+    });
+
+    document.getElementById('copyFormulaBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('formulaDisplay').textContent);
+      const btn = document.getElementById('copyFormulaBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+
+    document.getElementById('toggleTptBtn').addEventListener('click', () => {
+      document.getElementById('tptPanel').classList.toggle('hidden');
+    });
+
+    document.getElementById('tptTierSelect').addEventListener('change', (e) => {
+      const newTier = Number(e.target.value);
+      state.tpt.tier = newTier;
+      state.tpt.balance = newTier;
+      state.tpt.highWaterMark = newTier;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('tptModeSelect').addEventListener('change', (e) => {
+      state.tpt.mode = e.target.value;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('tptBalanceInput').addEventListener('input', (e) => {
+      state.tpt.balance = parseFloat(e.target.value) || 0;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('tptDaysLeftInput').addEventListener('input', (e) => {
+      state.tpt.daysRemaining = Math.max(1, parseInt(e.target.value, 10) || 1);
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('syncRiskToggle').addEventListener('change', (e) => {
+      state.tpt.syncRiskToDaily = e.target.checked;
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('addPnlBtn').addEventListener('click', () => {
+      const pnlInput = document.getElementById('manualPnlInput');
+      const pnl = parseFloat(pnlInput.value);
+      if (!isNaN(pnl)) {
+        state.tpt.balance = Number((state.tpt.balance + pnl).toFixed(2));
+        pnlInput.value = '';
+        updateTptUI();
+        recalculate();
+      }
+    });
+
+    document.getElementById('resetTptBtn').addEventListener('click', () => {
+      state.tpt.balance = Number(state.tpt.tier);
+      state.tpt.highWaterMark = Number(state.tpt.tier);
+      updateTptUI();
+      recalculate();
+    });
+
+    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const result = parseTradovateCsv(evt.target.result);
+        const banner = document.getElementById('csvStatusBanner');
+        const textEl = document.getElementById('csvStatusText');
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+
+        if (!result || result.error) {
+          banner.className = 'mt-3 flex items-center justify-between rounded-lg border border-[#ef4444]/30 bg-[#ef4444]/10 px-3 py-2 text-xs text-neutral-200';
+          textEl.textContent = result?.error || 'Failed to parse CSV.';
+          return;
+        }
+
+        state.tpt.balance = Number((state.tpt.balance + result.totalPnl).toFixed(2));
+        banner.className = 'mt-3 flex items-center justify-between rounded-lg border border-[#22c55e]/30 bg-[#22c55e]/10 px-3 py-2 text-xs text-neutral-200';
+        const sign = result.totalPnl >= 0 ? '+' : '';
+        textEl.textContent = `Imported ${result.tradeCount} trades (${sign}$${result.totalPnl.toFixed(2)} net P&L). New balance: $${state.tpt.balance.toLocaleString()}.`;
+
+        updateTptUI();
+        recalculate();
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('dismissCsvBanner').addEventListener('click', () => {
+      document.getElementById('csvStatusBanner').classList.add('hidden');
+    });
+
+    document.getElementById('toggleTableBtn').addEventListener('click', () => {
+      document.getElementById('pricesTableWrapper').classList.toggle('hidden');
+    });
+
+    document.getElementById('updatePricesBtn').addEventListener('click', () => {
+      Object.values(CONTRACTS).forEach(c => {
+        const jitter = (Math.random() - 0.5) * c.tickSize * 8;
+        c.price = Number((c.price + jitter).toFixed(2));
+        c.change = Number((c.change + jitter).toFixed(2));
+      });
+      renderPricesTable();
+    });
+
+    document.getElementById('savedRiskLabel').textContent = state.defaultRiskAmount;
+    document.getElementById('riskAmountInput').value = state.riskAmount;
+    updateTptUI();
+    renderPricesTable();
+    recalculate();
+    fetchLiveIlsRate();
+  </script>
+</body>
+</html>
